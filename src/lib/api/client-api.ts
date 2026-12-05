@@ -361,8 +361,14 @@ export interface ClientAuthLoginInput {
   password: string;
 }
 
-export interface ClientAuthResetPasswordInput {
+export interface ClientAuthVerifyResetOtpInput {
+  email: string;
   otp: string;
+}
+
+export interface ClientAuthResetPasswordInput {
+  /** Single-use token from `verifyResetOtp`, valid for 10 minutes. */
+  resetToken: string;
   newPassword: string;
 }
 
@@ -454,6 +460,16 @@ export const clientAuthApi = {
       path: '/client-auth/forgot-password',
       body: { email },
     });
+  },
+
+  /** 400 for a wrong, expired or cancelled code (cancelled after 5 wrong tries); 429 past 5 req/min. */
+  verifyResetOtp: async (input: ClientAuthVerifyResetOtpInput): Promise<string> => {
+    const envelope = await requestEnvelope<{ resetToken: string }>({
+      method: 'POST',
+      path: '/client-auth/verify-reset-otp',
+      body: input,
+    });
+    return envelope.data.resetToken;
   },
 
   resetPassword: async (input: ClientAuthResetPasswordInput): Promise<void> => {
