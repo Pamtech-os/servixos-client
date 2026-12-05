@@ -48,6 +48,10 @@ const ForgotPassword = () => {
   const [emailError, setEmailError] = useState('');
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState('');
+  // A 400 on verify: wrong, expired, or cancelled after 5 wrong tries. Offers Resend beside the error.
+  const [codeRejected, setCodeRejected] = useState(false);
+  // Kept in memory only (never storage): a refresh drops it and restarts the flow at step 1.
+  const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordErrors, setPasswordErrors] = useState<{
@@ -88,6 +92,8 @@ const ForgotPassword = () => {
 
     try {
       await clientAuthApi.forgotPassword(email);
+      setOtpError('');
+      setCodeRejected(false);
       setStep('otp');
       setCountdown(120);
     } catch (error) {
@@ -113,6 +119,7 @@ const ForgotPassword = () => {
       setCountdown(120);
       setOtp(['', '', '', '', '', '']);
       setOtpError('');
+      setCodeRejected(false);
     } catch (error) {
       if (error instanceof ApiError) {
         setFormError(error.message || 'Unable to resend code.');
@@ -133,7 +140,41 @@ const ForgotPassword = () => {
     }
 
     setFormError('');
-    setStep('reset');
+    setOtpError('');
+    setCodeRejected(false);
+    setLoading(true);
+
+    try {
+      setResetToken(await clientAuthApi.verifyResetOtp({ email, otp: code }));
+      setStep('reset');
+    } catch (error) {
+      const status = error instanceof ApiError ? error.statusCode : null;
+      if (status === 429) {
+        setOtpError('Too many attempts, please wait a minute.');
+      } else if (status === 400) {
+        setOtpError(error instanceof Error ? error.message : 'Invalid verification code');
+        setCodeRejected(true);
+        // The code may now be cancelled, so don't make the user wait out the countdown.
+        setCountdown(0);
+      } else {
+        setOtpError(error instanceof Error ? error.message : 'Unable to verify code.');
+      }
+      setOtp(['', '', '', '', '', '']);
+      document.getElementById('otp-0')?.focus();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const restartWithNewCode = (message: string) => {
+    setResetToken('');
+    setOtp(['', '', '', '', '', '']);
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordErrors({});
+    setCountdown(0);
+    setStep('email');
+    setFormError(message);
   };
 
   const handleOtpChange = (index: number, value: string) => {
@@ -178,9 +219,8 @@ const ForgotPassword = () => {
     setPasswordErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    const otpCode = otp.join('');
-    if (otpCode.length !== 6) {
-      setFormError('Please enter a valid 6-digit OTP code.');
+    if (!resetToken) {
+      restartWithNewCode('Please verify your email again.');
       return;
     }
 
@@ -188,10 +228,14 @@ const ForgotPassword = () => {
     setLoading(true);
 
     try {
-      await clientAuthApi.resetPassword({ otp: otpCode, newPassword });
+      await clientAuthApi.resetPassword({ resetToken, newPassword });
+      setResetToken('');
       router.push('/login');
     } catch (error) {
-      if (error instanceof ApiError) {
+      // 400 means the token expired (10 min) or was already used; only a new code helps.
+      if (error instanceof ApiError && error.statusCode === 400) {
+        restartWithNewCode('Your reset session has expired. Please request a new code.');
+      } else if (error instanceof ApiError) {
         setFormError(error.message || 'Unable to reset password.');
       } else if (error instanceof Error) {
         setFormError(error.message);
@@ -327,7 +371,24 @@ const ForgotPassword = () => {
                   />
                 ))}
               </div>
-              {otpError && <p className='text-center text-xs text-destructive'>{otpError}</p>}
+              {otpError && (
+                <p className='text-center text-xs text-destructive'>
+                  {otpError}
+                  {codeRejected && (
+                    <>
+                      {' '}
+                      <button
+                        type='button'
+                        onClick={handleResendOtp}
+                        disabled={loading}
+                        className='font-medium text-primary hover:underline'
+                      >
+                        Resend code
+                      </button>
+                    </>
+                  )}
+                </p>
+              )}
 
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>
