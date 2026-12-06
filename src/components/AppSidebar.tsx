@@ -18,9 +18,11 @@ import {
   X,
   Moon,
   Sun,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUI } from '@/contexts/UIContext';
+import { SECURITY_HREF } from '@/lib/two-factor';
 import servixLogo from '@/assets/servix-logo.png';
 
 const navItems = [
@@ -67,6 +69,7 @@ const AppSidebar = () => {
     navItems.forEach((item) => {
       router.prefetch(item.href);
     });
+    router.prefetch(SECURITY_HREF);
   }, [router]);
 
   const handleLogout = async () => {
@@ -100,6 +103,18 @@ const AppSidebar = () => {
         })}
       </nav>
       <div className='space-y-1 border-t border-border px-3 py-4'>
+        <Link
+          href={SECURITY_HREF}
+          prefetch
+          onClick={() => setMobileSidebarOpen(false)}
+          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            currentPathname === SECURITY_HREF
+              ? 'bg-primary/10 text-primary'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+          }`}
+        >
+          <ShieldCheck size={18} /> Security
+        </Link>
         <button
           onClick={toggleTheme}
           className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'

@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/dashboard', '/invoices', '/files', '/contracts', '/messages', '/contacts'],
+        disallow: ['/dashboard', '/invoices', '/files', '/contracts', '/messages', '/contacts', '/security'],
       },
     ],
     sitemap: 'https://servixos.com/sitemap.xml',

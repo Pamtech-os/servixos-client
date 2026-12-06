@@ -379,6 +379,44 @@ export interface ClientAuthLoginResult {
 
 export type ClientAuthMeData = ClientProfile;
 
+export type ClientTwoFactorMethod = 'totp' | 'recovery_code';
+
+export interface ClientTwoFactorChallenge {
+  challengeToken: string;
+  /** Seconds until the challenge expires. */
+  expiresIn: number;
+  methods: ClientTwoFactorMethod[];
+}
+
+export type ClientAuthLoginOutcome =
+  | ({ type: 'session' } & ClientAuthLoginResult)
+  | ({ type: 'two_factor_required' } & ClientTwoFactorChallenge);
+
+export interface ClientAuthVerifyTwoFactorInput {
+  challengeToken: string;
+  /** 6-digit app code or a recovery code. */
+  code: string;
+}
+
+export interface ClientTwoFactorStatus {
+  enabled: boolean;
+  enabledAt: string | null;
+  recoveryCodesRemaining: number;
+}
+
+export interface ClientTwoFactorSetup {
+  manualEntryKey: string;
+  otpauthUrl: string;
+  qrCodeDataUrl: string;
+  /** Seconds the pending setup stays valid. */
+  expiresIn: number;
+}
+
+export interface ClientTwoFactorDisableInput {
+  password: string;
+  code: string;
+}
+
 const normalizeClientProfile = (value: unknown): ClientProfile => {
   if (!isObject(value)) {
     throw new ApiError(500, 'Invalid client profile payload.');
@@ -429,15 +467,99 @@ const normalizeLoginResponse = (value: unknown): ClientAuthLoginResult => {
   };
 };
 
+const DEFAULT_CHALLENGE_TTL_SECONDS = 300;
+
+const normalizeLoginOutcome = (value: unknown): ClientAuthLoginOutcome => {
+  if (isObject(value) && value.twoFactorRequired === true) {
+    const challengeToken = asNonEmptyString(value.challengeToken);
+    if (!challengeToken) throw new ApiError(500, 'Invalid login response payload.');
+
+    const methods = Array.isArray(value.methods)
+      ? value.methods.filter(
+          (method): method is ClientTwoFactorMethod =>
+            method === 'totp' || method === 'recovery_code'
+        )
+      : [];
+
+    return {
+      type: 'two_factor_required',
+      challengeToken,
+      expiresIn:
+        typeof value.expiresIn === 'number' && value.expiresIn > 0
+          ? value.expiresIn
+          : DEFAULT_CHALLENGE_TTL_SECONDS,
+      methods: methods.length > 0 ? methods : ['totp', 'recovery_code'],
+    };
+  }
+
+  return { type: 'session', ...normalizeLoginResponse(value) };
+};
+
+const TWO_FACTOR_PATH = '/client-auth/2fa';
+
 export const clientAuthApi = {
-  login: async (input: ClientAuthLoginInput): Promise<ClientAuthLoginResult> => {
+  /** Returns a session, or a challenge when the account has 2FA on (no cookies are set then). */
+  login: async (input: ClientAuthLoginInput): Promise<ClientAuthLoginOutcome> => {
     const envelope = await requestEnvelope<unknown>({
       method: 'POST',
       path: '/client-auth/login',
       body: input,
     });
 
+    return normalizeLoginOutcome(envelope.data);
+  },
+
+  /** Finishes a 2FA sign-in. 401 for a wrong code or an expired/used challenge. */
+  verifyTwoFactor: async (input: ClientAuthVerifyTwoFactorInput): Promise<ClientAuthLoginResult> => {
+    const envelope = await requestEnvelope<unknown>({
+      method: 'POST',
+      path: `${TWO_FACTOR_PATH}/verify`,
+      body: input,
+    });
+
     return normalizeLoginResponse(envelope.data);
+  },
+
+  getTwoFactorStatus: async (): Promise<ClientTwoFactorStatus> => {
+    const envelope = await withAuth<Partial<ClientTwoFactorStatus> | null>('GET', TWO_FACTOR_PATH);
+    const data = envelope.data ?? {};
+    return {
+      enabled: Boolean(data.enabled),
+      enabledAt: asNonEmptyString(data.enabledAt),
+      recoveryCodesRemaining:
+        typeof data.recoveryCodesRemaining === 'number' ? data.recoveryCodesRemaining : 0,
+    };
+  },
+
+  setupTwoFactor: async (password: string): Promise<ClientTwoFactorSetup> => {
+    const envelope = await withAuth<ClientTwoFactorSetup>('POST', `${TWO_FACTOR_PATH}/setup`, {
+      password,
+    });
+    return envelope.data;
+  },
+
+  /** Returns the 10 recovery codes; the only time they are ever shown. */
+  enableTwoFactor: async (code: string): Promise<string[]> => {
+    const envelope = await withAuth<{ recoveryCodes: string[] }>(
+      'POST',
+      `${TWO_FACTOR_PATH}/enable`,
+      { code }
+    );
+    return envelope.data.recoveryCodes;
+  },
+
+  disableTwoFactor: async (input: ClientTwoFactorDisableInput): Promise<void> => {
+    await withAuth<null>('POST', `${TWO_FACTOR_PATH}/disable`, input);
+  },
+
+  /** Invalidates every previous recovery code. */
+  regenerateRecoveryCodes: async (code: string): Promise<string[]> => {
+    const envelope = await withAuth<{ recoveryCodes: string[] }>(
+      'POST',
+      `${TWO_FACTOR_PATH}/recovery-codes`,
+      { code }
+    );
+    return envelope.data.recoveryCodes;
   },
 
   // Rotates the refresh cookie and returns the new access token for socket auth.

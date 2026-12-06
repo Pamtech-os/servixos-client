@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,9 @@ import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api/client-api';
 import ForcePasswordChangeGate from '@/components/ForcePasswordChangeGate';
+import TwoFactorChallengeForm, {
+  type ActiveTwoFactorChallenge,
+} from '@/components/two-factor/TwoFactorChallengeForm';
 import servixLogo from '@/assets/servix-logo.png';
 import ThemeToggle from '@/components/ThemeToggle';
 import ModernSpinner from '@/components/ModernSpinner';
@@ -25,6 +28,8 @@ const Login = () => {
   const [mustChangePasswordGateOpen, setMustChangePasswordGateOpen] = useState(false);
   const [pendingNextPath, setPendingNextPath] = useState('/dashboard');
   const [loading, setLoading] = useState(false);
+  // Held in component state only (never storage); dropped on verify, back, expiry or unmount.
+  const [challenge, setChallenge] = useState<ActiveTwoFactorChallenge | null>(null);
   const router = useRouter();
   const { login } = useAuth();
 
@@ -38,6 +43,32 @@ const Login = () => {
     return Object.keys(errs).length === 0;
   };
 
+  const completeSignIn = (mustChangePassword: boolean) => {
+    const nextPath =
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
+    // Reject protocol-relative URLs ("//evil.com") as well as absolute ones.
+    const safeNextPath =
+      nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
+
+    if (mustChangePassword) {
+      setPendingNextPath(safeNextPath);
+      setMustChangePasswordGateOpen(true);
+      return;
+    }
+
+    router.push(safeNextPath);
+  };
+
+  const handleChallengeExpired = useCallback((message: string) => {
+    setChallenge(null);
+    setFormError(message);
+  }, []);
+
+  const handleChallengeBack = useCallback(() => {
+    setChallenge(null);
+    setFormError('');
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) return;
@@ -46,18 +77,19 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const { mustChangePassword } = await login(email, password);
-      const nextPath =
-        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') : null;
-      const safeNextPath = nextPath && nextPath.startsWith('/') ? nextPath : '/dashboard';
+      const result = await login(email, password);
 
-      if (mustChangePassword) {
-        setPendingNextPath(safeNextPath);
-        setMustChangePasswordGateOpen(true);
+      if (result.status === 'two_factor_required') {
+        setChallenge({
+          challengeToken: result.challengeToken,
+          expiresIn: result.expiresIn,
+          methods: result.methods,
+          expiresAt: Date.now() + result.expiresIn * 1000,
+        });
         return;
       }
 
-      router.push(safeNextPath);
+      completeSignIn(result.mustChangePassword);
     } catch (error) {
       if (error instanceof ApiError) {
         setFormError(error.message || 'Unable to sign in with those credentials.');
@@ -140,67 +172,79 @@ const Login = () => {
             <p className='text-sm text-muted-foreground'>Sign in to access your account</p>
           </motion.div>
 
-          <form onSubmit={handleSubmit} className='space-y-5'>
-            <div className='space-y-2'>
-              <Label htmlFor='email'>Email</Label>
-              <Input
-                id='email'
-                type='email'
-                placeholder='you@example.com'
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={errors.email ? 'border-destructive' : ''}
-              />
-              {errors.email && <p className='text-xs text-destructive'>{errors.email}</p>}
-            </div>
-
-            <div className='space-y-2'>
-              <Label htmlFor='password'>Password</Label>
-              <div className='relative'>
+          {challenge ? (
+            <TwoFactorChallengeForm
+              challenge={challenge}
+              onSuccess={({ mustChangePassword }) => {
+                setChallenge(null);
+                completeSignIn(mustChangePassword);
+              }}
+              onExpired={handleChallengeExpired}
+              onBack={handleChallengeBack}
+            />
+          ) : (
+            <form onSubmit={handleSubmit} className='space-y-5'>
+              <div className='space-y-2'>
+                <Label htmlFor='email'>Email</Label>
                 <Input
-                  id='password'
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder='••••••••'
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
+                  id='email'
+                  type='email'
+                  placeholder='you@example.com'
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={errors.email ? 'border-destructive' : ''}
                 />
-                <button
-                  type='button'
-                  onClick={() => setShowPassword(!showPassword)}
-                  className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+                {errors.email && <p className='text-xs text-destructive'>{errors.email}</p>}
               </div>
-              {errors.password && <p className='text-xs text-destructive'>{errors.password}</p>}
-            </div>
 
-            <div className='flex justify-end'>
-              <Link href='/forgot-password' className='text-sm text-primary hover:underline'>
-                Forgot password?
-              </Link>
-            </div>
+              <div className='space-y-2'>
+                <Label htmlFor='password'>Password</Label>
+                <div className='relative'>
+                  <Input
+                    id='password'
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder='••••••••'
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={errors.password ? 'border-destructive pr-10' : 'pr-10'}
+                  />
+                  <button
+                    type='button'
+                    onClick={() => setShowPassword(!showPassword)}
+                    className='absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  >
+                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {errors.password && <p className='text-xs text-destructive'>{errors.password}</p>}
+              </div>
 
-            <motion.div whileTap={{ scale: 0.97 }}>
-              <Button
-                type='submit'
-                className='gradient-bg w-full text-primary-foreground'
-                size='lg'
-                disabled={loading}
-              >
-                {loading ? (
-                  <ModernSpinner size='md' color='primary-foreground' />
-                ) : (
-                  <>
-                    <LogIn size={18} /> Sign In
-                  </>
-                )}
-              </Button>
-            </motion.div>
+              <div className='flex justify-end'>
+                <Link href='/forgot-password' className='text-sm text-primary hover:underline'>
+                  Forgot password?
+                </Link>
+              </div>
 
-            {formError && <p className='text-center text-xs text-destructive'>{formError}</p>}
-          </form>
+              <motion.div whileTap={{ scale: 0.97 }}>
+                <Button
+                  type='submit'
+                  className='gradient-bg w-full text-primary-foreground'
+                  size='lg'
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <ModernSpinner size='md' color='primary-foreground' />
+                  ) : (
+                    <>
+                      <LogIn size={18} /> Sign In
+                    </>
+                  )}
+                </Button>
+              </motion.div>
+
+              {formError && <p className='text-center text-xs text-destructive'>{formError}</p>}
+            </form>
+          )}
         </div>
       </motion.div>
 

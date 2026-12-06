@@ -1,9 +1,17 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { clientAuthApi, clientInMemoryAuth, clientPortalApi } from '@/lib/api/client-api';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  clientAuthApi,
+  clientInMemoryAuth,
+  clientPortalApi,
+  type ClientAuthLoginResult,
+  type ClientTwoFactorChallenge,
+} from '@/lib/api/client-api';
 import { clientSessionStore, type ClientProfile } from '@/lib/api/client-session';
 import { disconnectClientMessagesSocket } from '@/lib/realtime/client-messages-socket';
+import { queryKeys } from '@/lib/server-state/query-keys';
 
 interface AuthState {
   isLoggedIn: boolean;
@@ -14,10 +22,16 @@ interface AuthState {
   mustChangePassword: boolean;
 }
 
+export type LoginResult =
+  | { status: 'authenticated'; mustChangePassword: boolean }
+  | ({ status: 'two_factor_required' } & ClientTwoFactorChallenge);
+
 interface AuthContextType {
   auth: AuthState;
   isHydrated: boolean;
-  login: (email: string, password: string) => Promise<{ mustChangePassword: boolean }>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  /** Completes a 2FA sign-in with an app code or recovery code. */
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   changePassword: (input: {
@@ -50,6 +64,7 @@ const toAuthState = (client: ClientProfile): AuthState => ({
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [auth, setAuth] = useState<AuthState>(EMPTY_AUTH);
   const [isHydrated, setIsHydrated] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     let isMounted = true;
@@ -84,14 +99,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const data = await clientAuthApi.login({ email, password });
-
+  const startSession = (data: ClientAuthLoginResult) => {
     clientSessionStore.set({ client: data.client });
     clientInMemoryAuth.set(data.accessToken);
     setAuth(toAuthState(data.client));
-
     return { mustChangePassword: Boolean(data.client.mustChangePassword) };
+  };
+
+  const login = async (email: string, password: string): Promise<LoginResult> => {
+    const outcome = await clientAuthApi.login({ email, password });
+
+    if (outcome.type === 'two_factor_required') {
+      return {
+        status: 'two_factor_required',
+        challengeToken: outcome.challengeToken,
+        expiresIn: outcome.expiresIn,
+        methods: outcome.methods,
+      };
+    }
+
+    return { status: 'authenticated', ...startSession(outcome) };
+  };
+
+  const verifyTwoFactor = async (challengeToken: string, code: string) => {
+    const data = await clientAuthApi.verifyTwoFactor({ challengeToken, code });
+    return startSession(data);
   };
 
   const logout = async () => {
@@ -103,6 +135,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clientSessionStore.clear();
       clientInMemoryAuth.clear();
       disconnectClientMessagesSocket();
+      // Per-account status drives the 2FA reminder; never let it carry over to the next sign-in.
+      queryClient.removeQueries({ queryKey: queryKeys.twoFactor });
       setAuth(EMPTY_AUTH);
     }
   };
@@ -131,6 +165,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
 
     // Re-login with the new password to rotate cookies while keeping the session alive.
+    // With 2FA on, login only returns a challenge, so the existing cookies are kept instead.
     if (auth.userEmail) {
       try {
         const relogin = await clientAuthApi.login({
@@ -138,13 +173,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           password: input.newPassword,
         });
 
-        clientSessionStore.set({
-          client: {
-            ...relogin.client,
-            mustChangePassword: false,
-          },
-        });
-        clientInMemoryAuth.set(relogin.accessToken);
+        if (relogin.type === 'session') {
+          clientSessionStore.set({
+            client: {
+              ...relogin.client,
+              mustChangePassword: false,
+            },
+          });
+          clientInMemoryAuth.set(relogin.accessToken);
+        }
       } catch {
         // If re-login fails, cookies from the change-password call remain valid.
       }
@@ -156,7 +193,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }));
   };
 
-  const value = { auth, isHydrated, login, logout, refreshProfile, changePassword };
+  const value = { auth, isHydrated, login, verifyTwoFactor, logout, refreshProfile, changePassword };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
