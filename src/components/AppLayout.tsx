@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import AppSidebar from '@/components/AppSidebar';
 import AppHeader from '@/components/AppHeader';
 import ForcePasswordChangeGate from '@/components/ForcePasswordChangeGate';
+import TwoFactorReminderBanner from '@/components/two-factor/TwoFactorReminderBanner';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   getPortalDashboard,
@@ -16,6 +17,7 @@ import {
   getPortalInvoices,
   getPortalJobs,
   getPortalMessages,
+  getPortalTwoFactorStatus,
   getServiceProviders,
 } from '@/lib/api/portal-api';
 import {
@@ -53,6 +55,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     queryClient.prefetchQuery({ queryKey: queryKeys.messages, queryFn: getPortalMessages });
     queryClient.prefetchQuery({ queryKey: queryKeys.providers, queryFn: getServiceProviders });
     queryClient.prefetchQuery({ queryKey: queryKeys.activities, queryFn: getPortalActivities });
+    queryClient.prefetchQuery({ queryKey: queryKeys.twoFactor, queryFn: getPortalTwoFactorStatus });
   }, [auth.isLoggedIn, isHydrated, queryClient]);
 
   useEffect(() => {
@@ -81,7 +84,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         <div className='pt-14 lg:pt-0'>
           <AppHeader />
           <main>
-            <div className='container mx-auto p-3 sm:p-4 lg:p-6 2xl:p-8'>{children}</div>
+            <div className='container mx-auto p-3 sm:p-4 lg:p-6 2xl:p-8'>
+              <TwoFactorReminderBanner />
+              {children}
+            </div>
           </main>
         </div>
       </div>

@@ -2,7 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  disablePortalTwoFactor,
+  enablePortalTwoFactor,
   getPortalDashboard,
+  getPortalTwoFactorStatus,
+  regeneratePortalRecoveryCodes,
+  startPortalTwoFactorSetup,
   getPortalActivities,
   getPortalContracts,
   getPortalConversations,
@@ -128,4 +133,35 @@ export const useSubmitPortalJobReviewMutation = () => {
       queryClient.setQueryData(queryKeys.jobReview(jobId), data);
     },
   });
+};
+
+export const usePortalTwoFactorStatusQuery = () =>
+  useQuery({
+    queryKey: queryKeys.twoFactor,
+    queryFn: getPortalTwoFactorStatus,
+    // Status changes only through this screen's mutations, which invalidate it.
+    staleTime: STALE_TIME,
+  });
+
+export const useStartTwoFactorSetupMutation = () =>
+  useMutation({ mutationFn: startPortalTwoFactorSetup });
+
+const useTwoFactorStatusInvalidator = () => {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.twoFactor });
+};
+
+export const useEnableTwoFactorMutation = () => {
+  const invalidate = useTwoFactorStatusInvalidator();
+  return useMutation({ mutationFn: enablePortalTwoFactor, onSuccess: invalidate });
+};
+
+export const useDisableTwoFactorMutation = () => {
+  const invalidate = useTwoFactorStatusInvalidator();
+  return useMutation({ mutationFn: disablePortalTwoFactor, onSuccess: invalidate });
+};
+
+export const useRegenerateRecoveryCodesMutation = () => {
+  const invalidate = useTwoFactorStatusInvalidator();
+  return useMutation({ mutationFn: regeneratePortalRecoveryCodes, onSuccess: invalidate });
 };
