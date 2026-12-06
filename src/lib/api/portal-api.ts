@@ -1,4 +1,5 @@
 import {
+  clientAuthApi,
   clientPortalApi,
   ApiError,
   type ApiMeta,
@@ -14,6 +15,9 @@ import {
   type ClientJobFilter,
   type ClientReview,
   type ClientSubmitReviewInput,
+  type ClientTwoFactorDisableInput,
+  type ClientTwoFactorSetup,
+  type ClientTwoFactorStatus,
 } from '@/lib/api/client-api';
 
 export type { ClientInvoiceFilter, ClientJobFilter, ApiMeta } from '@/lib/api/client-api';
@@ -386,3 +390,21 @@ export const getPortalActivities = async (): Promise<PortalActivity[]> => {
 export const markConversationRead = async (providerId: string): Promise<void> => {
   await clientPortalApi.markConversationRead(providerId);
 };
+
+export type PortalTwoFactorStatus = ClientTwoFactorStatus;
+export type PortalTwoFactorSetup = ClientTwoFactorSetup;
+
+export const getPortalTwoFactorStatus = (): Promise<PortalTwoFactorStatus> =>
+  clientAuthApi.getTwoFactorStatus();
+
+export const startPortalTwoFactorSetup = (password: string): Promise<PortalTwoFactorSetup> =>
+  clientAuthApi.setupTwoFactor(password);
+
+export const enablePortalTwoFactor = (code: string): Promise<string[]> =>
+  clientAuthApi.enableTwoFactor(code);
+
+export const disablePortalTwoFactor = (input: ClientTwoFactorDisableInput): Promise<void> =>
+  clientAuthApi.disableTwoFactor(input);
+
+export const regeneratePortalRecoveryCodes = (code: string): Promise<string[]> =>
+  clientAuthApi.regenerateRecoveryCodes(code);
