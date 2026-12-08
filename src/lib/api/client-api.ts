@@ -639,6 +639,28 @@ export interface ClientEmailChangeRequestInput {
   twoFactorCode?: string;
 }
 
+export interface BookingConfirmation {
+  businessName: string;
+  service: string;
+  /** ISO date-time. */
+  requestedDate: string;
+  clientEmail: string;
+}
+
+/** Public, unsigned booking routes reached from emailed links (no portal session yet). */
+export const publicBookingApi = {
+  /** Single use: a second call with the same token is rejected as invalid. */
+  confirmEmail: async (token: string): Promise<BookingConfirmation> => {
+    const envelope = await requestEnvelope<BookingConfirmation>({
+      method: 'POST',
+      path: '/requests/confirm-email',
+      body: { token },
+      skipSigning: true,
+    });
+    return envelope.data;
+  },
+};
+
 export interface ClientDashboardData {
   outstandingBalance: number;
   totalPaid: number;
