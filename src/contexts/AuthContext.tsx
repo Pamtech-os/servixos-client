@@ -34,6 +34,8 @@ interface AuthContextType {
   verifyTwoFactor: (challengeToken: string, code: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** Mirrors a profile edit into the session without another round trip. */
+  applyProfileUpdate: (update: { name: string; phone: string | null }) => void;
   changePassword: (input: {
     currentPassword: string;
     newPassword: string;
@@ -137,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       disconnectClientMessagesSocket();
       // Per-account status drives the 2FA reminder; never let it carry over to the next sign-in.
       queryClient.removeQueries({ queryKey: queryKeys.twoFactor });
+      queryClient.removeQueries({ queryKey: queryKeys.profile });
       setAuth(EMPTY_AUTH);
     }
   };
@@ -145,6 +148,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const profile = await clientAuthApi.me();
     clientSessionStore.set({ client: profile });
     setAuth(toAuthState(profile));
+  };
+
+  const applyProfileUpdate = ({ name, phone }: { name: string; phone: string | null }) => {
+    const existingSession = clientSessionStore.get();
+    if (existingSession) {
+      clientSessionStore.set({
+        client: { ...existingSession.client, name, phone: phone ?? undefined },
+      });
+    }
+    setAuth((previous) => ({ ...previous, userName: name }));
   };
 
   const changePassword = async (input: {
@@ -193,7 +206,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }));
   };
 
-  const value = { auth, isHydrated, login, verifyTwoFactor, logout, refreshProfile, changePassword };
+  const value = {
+    auth,
+    isHydrated,
+    login,
+    verifyTwoFactor,
+    logout,
+    refreshProfile,
+    applyProfileUpdate,
+    changePassword,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

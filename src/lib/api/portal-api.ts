@@ -13,6 +13,9 @@ import {
   type ClientJob,
   type ClientJobDetail,
   type ClientJobFilter,
+  type ClientProfileDetails,
+  type ClientProfileUpdateInput,
+  type ClientEmailChangeRequestInput,
   type ClientReview,
   type ClientSubmitReviewInput,
   type ClientTwoFactorDisableInput,
@@ -20,7 +23,13 @@ import {
   type ClientTwoFactorStatus,
 } from '@/lib/api/client-api';
 
-export type { ClientInvoiceFilter, ClientJobFilter, ApiMeta } from '@/lib/api/client-api';
+export type {
+  ClientInvoiceFilter,
+  ClientJobFilter,
+  ApiMeta,
+  ClientProfileUpdateInput as PortalProfileUpdateInput,
+  ClientEmailChangeRequestInput as PortalEmailChangeRequestInput,
+} from '@/lib/api/client-api';
 export { SortOrder, ClientInvoiceSortBy } from '@/lib/api/client-api';
 
 export interface PortalInvoice {
@@ -408,3 +417,60 @@ export const disablePortalTwoFactor = (input: ClientTwoFactorDisableInput): Prom
 
 export const regeneratePortalRecoveryCodes = (code: string): Promise<string[]> =>
   clientAuthApi.regenerateRecoveryCodes(code);
+
+export interface PortalProfile {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  /** E.164, or null when the client has none. */
+  phone: string | null;
+  avatarUrl: string | null;
+  isEmailVerified: boolean;
+  /** Localised date and time, or null when the client has never signed in. */
+  lastLoginAt: string | null;
+  serviceProvider: { id: string; businessName: string };
+}
+
+const toDateTimeLabel = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? null
+    : parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+};
+
+const mapProfile = (profile: ClientProfileDetails): PortalProfile => {
+  const firstName = profile.firstName ?? '';
+  const lastName = profile.lastName ?? '';
+
+  return {
+    id: profile.id,
+    email: profile.email,
+    firstName,
+    lastName,
+    fullName: [firstName, lastName].filter(Boolean).join(' '),
+    phone: profile.phone?.trim() || null,
+    avatarUrl: profile.avatarUrl ?? null,
+    isEmailVerified: Boolean(profile.isEmailVerified),
+    lastLoginAt: toDateTimeLabel(profile.lastLoginAt),
+    serviceProvider: {
+      id: profile.serviceProvider?.id ?? '',
+      businessName: profile.serviceProvider?.businessName ?? '',
+    },
+  };
+};
+
+export const getPortalProfile = async (): Promise<PortalProfile> =>
+  mapProfile(await clientPortalApi.getProfile());
+
+export const updatePortalProfile = async (
+  input: ClientProfileUpdateInput
+): Promise<PortalProfile> => mapProfile(await clientPortalApi.updateProfile(input));
+
+export const requestPortalEmailChange = (input: ClientEmailChangeRequestInput): Promise<void> =>
+  clientPortalApi.requestEmailChange(input);
+
+export const confirmPortalEmailChange = async (code: string): Promise<PortalProfile> =>
+  mapProfile(await clientPortalApi.confirmEmailChange(code));

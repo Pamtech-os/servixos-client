@@ -19,6 +19,7 @@ import {
   Moon,
   Sun,
   ShieldCheck,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUI } from '@/contexts/UIContext';
@@ -33,6 +34,11 @@ const navItems = [
   { label: 'Jobs', href: '/jobs', icon: Briefcase },
   { label: 'Messages', href: '/messages', icon: MessageSquare },
   { label: 'Contacts', href: '/contacts', icon: Contact },
+] as const;
+
+const accountItems = [
+  { label: 'Profile', href: '/profile', icon: UserRound },
+  { label: 'Security', href: SECURITY_HREF, icon: ShieldCheck },
 ] as const;
 
 interface SidebarLogoProps {
@@ -66,10 +72,9 @@ const AppSidebar = () => {
   const { isDarkMode, toggleTheme, mobileSidebarOpen, setMobileSidebarOpen } = useUI();
 
   useEffect(() => {
-    navItems.forEach((item) => {
+    [...navItems, ...accountItems].forEach((item) => {
       router.prefetch(item.href);
     });
-    router.prefetch(SECURITY_HREF);
   }, [router]);
 
   const handleLogout = async () => {
@@ -103,18 +108,21 @@ const AppSidebar = () => {
         })}
       </nav>
       <div className='space-y-1 border-t border-border px-3 py-4'>
-        <Link
-          href={SECURITY_HREF}
-          prefetch
-          onClick={() => setMobileSidebarOpen(false)}
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-            currentPathname === SECURITY_HREF
-              ? 'bg-primary/10 text-primary'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          }`}
-        >
-          <ShieldCheck size={18} /> Security
-        </Link>
+        {accountItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            prefetch
+            onClick={() => setMobileSidebarOpen(false)}
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+              currentPathname === item.href
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <item.icon size={18} /> {item.label}
+          </Link>
+        ))}
         <button
           onClick={toggleTheme}
           className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
