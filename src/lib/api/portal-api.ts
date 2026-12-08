@@ -1,6 +1,7 @@
 import {
   clientAuthApi,
   clientPortalApi,
+  publicBookingApi,
   ApiError,
   type ApiMeta,
   type ClientActivity,
@@ -474,3 +475,21 @@ export const requestPortalEmailChange = (input: ClientEmailChangeRequestInput): 
 
 export const confirmPortalEmailChange = async (code: string): Promise<PortalProfile> =>
   mapProfile(await clientPortalApi.confirmEmailChange(code));
+
+export interface PortalBookingConfirmation {
+  businessName: string;
+  service: string;
+  /** Localised date and time, or null when the server sent none. */
+  requestedDate: string | null;
+  clientEmail: string;
+}
+
+export const confirmBookingEmail = async (token: string): Promise<PortalBookingConfirmation> => {
+  const result = await publicBookingApi.confirmEmail(token);
+  return {
+    businessName: result.businessName ?? '',
+    service: result.service ?? '',
+    requestedDate: toDateTimeLabel(result.requestedDate),
+    clientEmail: result.clientEmail ?? '',
+  };
+};
