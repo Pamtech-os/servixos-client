@@ -42,11 +42,14 @@ const API_BASE_URL = normalizeApiBaseUrl(rawApiBaseUrl);
 
 export class ApiError extends Error {
   statusCode: number;
+  /** Every message the server sent; validation failures can carry several. */
+  messages: string[];
 
-  constructor(statusCode: number, message: string) {
+  constructor(statusCode: number, message: string, messages: string[] = [message]) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
+    this.messages = messages;
   }
 }
 
@@ -186,12 +189,13 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
   }
 
   if (!response.ok) {
-    const message =
-      isObject(payload) && typeof payload.message === 'string'
-        ? payload.message
-        : response.statusText || 'Request failed';
+    const rawMessage = isObject(payload) ? payload.message : undefined;
+    const messages = (Array.isArray(rawMessage) ? rawMessage : [rawMessage]).filter(
+      (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
+    );
+    const fallback = response.statusText || 'Request failed';
 
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, messages.join('. ') || fallback, messages.length ? messages : [fallback]);
   }
 
   return payload;
@@ -608,6 +612,33 @@ export const clientAuthApi = {
   },
 };
 
+export interface ClientProfileDetails {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
+  isEmailVerified: boolean;
+  lastLoginAt?: string | null;
+  serviceProvider: { id: string; businessName: string };
+}
+
+/** Only changed fields; the server rejects unknown fields (email included) and an empty body. */
+export interface ClientProfileUpdateInput {
+  firstName?: string;
+  lastName?: string;
+  /** null removes the number. */
+  phone?: string | null;
+}
+
+export interface ClientEmailChangeRequestInput {
+  newEmail: string;
+  currentPassword: string;
+  /** Required only when two-factor authentication is on. */
+  twoFactorCode?: string;
+}
+
 export interface ClientDashboardData {
   outstandingBalance: number;
   totalPaid: number;
@@ -752,6 +783,8 @@ export interface ClientChangePasswordInput {
   confirmPassword: string;
 }
 
+const PROFILE_PATH = '/client/api/profile';
+
 export const clientPortalApi = {
   getDashboard: async (): Promise<ClientDashboardData> => {
     const envelope = await withAuth<ClientDashboardData>('GET', '/client/api/dashboard');
@@ -856,8 +889,36 @@ export const clientPortalApi = {
     await withAuth<null>('PATCH', `/client/api/messages/conversations/${providerId}/read`);
   },
 
+  getProfile: async (): Promise<ClientProfileDetails> => {
+    const envelope = await withAuth<ClientProfileDetails>('GET', PROFILE_PATH);
+    return envelope.data;
+  },
+
+  /** Responds with the full updated profile. */
+  updateProfile: async (input: ClientProfileUpdateInput): Promise<ClientProfileDetails> => {
+    const envelope = await withAuth<ClientProfileDetails>('PATCH', PROFILE_PATH, input);
+    return envelope.data;
+  },
+
+  /**
+   * Emails a 6-digit code to the new address. The response never reveals whether the address is
+   * usable, so an unusable one looks identical to success.
+   */
+  requestEmailChange: async (input: ClientEmailChangeRequestInput): Promise<void> => {
+    await withAuth<null>('POST', `${PROFILE_PATH}/email-change`, input);
+  },
+
+  /** Completes the change and revokes every session, including this one. */
+  confirmEmailChange: async (code: string): Promise<ClientProfileDetails> => {
+    const envelope = await withAuth<ClientProfileDetails>('POST', `${PROFILE_PATH}/email-change/verify`, {
+      code,
+    });
+    return envelope.data;
+  },
+
+  /** Signs the client out of every other session. */
   changePassword: async (input: ClientChangePasswordInput): Promise<void> => {
-    await withAuth<null>('PATCH', '/client/api/profile/change-password', input);
+    await withAuth<null>('PATCH', `${PROFILE_PATH}/change-password`, input);
   },
 
   getJobReview: async (jobId: string): Promise<ClientReview> => {

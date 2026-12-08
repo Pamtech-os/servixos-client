@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -32,6 +32,12 @@ const Login = () => {
   const [challenge, setChallenge] = useState<ActiveTwoFactorChallenge | null>(null);
   const router = useRouter();
   const { login } = useAuth();
+
+  // Set after an email change, so the client signs in with the new address.
+  useEffect(() => {
+    const prefill = new URLSearchParams(window.location.search).get('email');
+    if (prefill) setEmail(prefill);
+  }, []);
 
   const validate = () => {
     const errs: typeof errors = {};

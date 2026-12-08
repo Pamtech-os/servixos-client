@@ -17,6 +17,7 @@ import {
   getPortalInvoices,
   getPortalJobs,
   getPortalMessages,
+  getPortalProfile,
   getPortalTwoFactorStatus,
   getServiceProviders,
 } from '@/lib/api/portal-api';
@@ -56,6 +57,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     queryClient.prefetchQuery({ queryKey: queryKeys.providers, queryFn: getServiceProviders });
     queryClient.prefetchQuery({ queryKey: queryKeys.activities, queryFn: getPortalActivities });
     queryClient.prefetchQuery({ queryKey: queryKeys.twoFactor, queryFn: getPortalTwoFactorStatus });
+    queryClient.prefetchQuery({ queryKey: queryKeys.profile, queryFn: getPortalProfile });
   }, [auth.isLoggedIn, isHydrated, queryClient]);
 
   useEffect(() => {

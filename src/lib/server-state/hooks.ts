@@ -17,8 +17,12 @@ import {
   getPortalJobs,
   getPortalJobReview,
   getPortalMessages,
+  getPortalProfile,
+  confirmPortalEmailChange,
+  requestPortalEmailChange,
   getServiceProviders,
   submitPortalJobReview,
+  updatePortalProfile,
   type ClientInvoiceFilter,
   type ClientJobFilter,
 } from '@/lib/api/portal-api';
@@ -165,3 +169,26 @@ export const useRegenerateRecoveryCodesMutation = () => {
   const invalidate = useTwoFactorStatusInvalidator();
   return useMutation({ mutationFn: regeneratePortalRecoveryCodes, onSuccess: invalidate });
 };
+
+export const usePortalProfileQuery = () =>
+  useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: getPortalProfile,
+    staleTime: STALE_TIME,
+  });
+
+export const useUpdatePortalProfileMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updatePortalProfile,
+    // The PATCH response is the full profile, so no refetch is needed.
+    onSuccess: (profile) => queryClient.setQueryData(queryKeys.profile, profile),
+  });
+};
+
+export const useRequestEmailChangeMutation = () =>
+  useMutation({ mutationFn: requestPortalEmailChange });
+
+// No cache update on success: the change revokes this session, so the caller signs out.
+export const useConfirmEmailChangeMutation = () =>
+  useMutation({ mutationFn: confirmPortalEmailChange });
