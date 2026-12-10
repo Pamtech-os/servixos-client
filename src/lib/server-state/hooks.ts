@@ -71,6 +71,21 @@ export const usePortalConversationsQuery = () =>
     staleTime: STALE_TIME,
   });
 
+// Fallback for when the socket is down; live updates arrive via conversation_updated.
+const UNREAD_POLL_INTERVAL_MS = 1000 * 60;
+
+/** Total unread provider messages across all conversations, for nav badges. */
+export const usePortalUnreadMessagesCount = (enabled = true) =>
+  useQuery({
+    queryKey: queryKeys.conversations,
+    queryFn: getPortalConversations,
+    staleTime: STALE_TIME,
+    refetchInterval: UNREAD_POLL_INTERVAL_MS,
+    enabled,
+    select: (conversations) =>
+      conversations.reduce((total, conversation) => total + (conversation.clientUnreadCount || 0), 0),
+  }).data ?? 0;
+
 export const usePortalMessagesQuery = () =>
   useQuery({
     queryKey: queryKeys.messages,
