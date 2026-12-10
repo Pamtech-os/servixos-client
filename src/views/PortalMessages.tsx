@@ -81,6 +81,9 @@ const PortalMessages = () => {
   const [activeProvider, setActiveProvider] = useState<string | null>(null);
   const [isTablet, setIsTablet] = useState(false);
   const [isSocketReady, setIsSocketReady] = useState(false);
+  // Bumped on every (re)connect so the join effect re-runs even if a quick
+  // disconnect/connect pair is batched and isSocketReady never visibly flips.
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
   const [isProviderTyping, setIsProviderTyping] = useState(false);
   const [onlineProviders, setOnlineProviders] = useState<Set<string>>(new Set());
 
@@ -315,8 +318,17 @@ const PortalMessages = () => {
     let cleanup = () => undefined;
 
     const bindSocketListeners = (socket: ClientMessagesSocket) => {
-      const handleConnect = () => setIsSocketReady(true);
-      const handleDisconnect = () => setIsSocketReady(false);
+      // A new connection starts with no rooms server-side, so forget the
+      // previously joined conversation and let the join effect re-join it.
+      const handleConnect = () => {
+        joinedProviderRef.current = null;
+        setIsSocketReady(true);
+        setConnectionEpoch((epoch) => epoch + 1);
+      };
+      const handleDisconnect = () => {
+        joinedProviderRef.current = null;
+        setIsSocketReady(false);
+      };
 
       socket.on('connect', handleConnect);
       socket.on('disconnect', handleDisconnect);
@@ -390,7 +402,7 @@ const PortalMessages = () => {
     }
 
     emitMarkRead(resolvedActiveProvider);
-  }, [emitMarkRead, isSocketReady, resolvedActiveProvider, stopTyping]);
+  }, [connectionEpoch, emitMarkRead, isSocketReady, resolvedActiveProvider, stopTyping]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
