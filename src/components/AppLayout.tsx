@@ -25,6 +25,7 @@ import {
   connectClientMessagesSocket,
   disconnectClientMessagesSocket,
 } from '@/lib/realtime/client-messages-socket';
+import { useMessageAlerts } from '@/lib/realtime/useMessageAlerts';
 import { queryKeys } from '@/lib/server-state/query-keys';
 
 interface AppLayoutProps {
@@ -36,6 +37,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
+
+  useMessageAlerts(isHydrated && auth.isLoggedIn);
 
   useEffect(() => {
     if (!isHydrated) return;

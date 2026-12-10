@@ -24,7 +24,12 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useUI } from '@/contexts/UIContext';
 import { SECURITY_HREF } from '@/lib/two-factor';
+import { usePortalUnreadMessagesCount } from '@/lib/server-state/hooks';
 import servixLogo from '@/assets/servix-logo.png';
+
+const MESSAGES_HREF = '/messages';
+
+const formatUnread = (count: number) => (count > 99 ? '99+' : String(count));
 
 const navItems = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
@@ -32,7 +37,7 @@ const navItems = [
   { label: 'Files', href: '/files', icon: FolderOpen },
   { label: 'Contracts', href: '/contracts', icon: ScrollText },
   { label: 'Jobs', href: '/jobs', icon: Briefcase },
-  { label: 'Messages', href: '/messages', icon: MessageSquare },
+  { label: 'Messages', href: MESSAGES_HREF, icon: MessageSquare },
   { label: 'Contacts', href: '/contacts', icon: Contact },
 ] as const;
 
@@ -70,6 +75,7 @@ const AppSidebar = () => {
   const router = useRouter();
   const { logout } = useAuth();
   const { isDarkMode, toggleTheme, mobileSidebarOpen, setMobileSidebarOpen } = useUI();
+  const unreadMessages = usePortalUnreadMessagesCount();
 
   useEffect(() => {
     [...navItems, ...accountItems].forEach((item) => {
@@ -89,6 +95,7 @@ const AppSidebar = () => {
         {navItems.map((item) => {
           const isActive =
             currentPathname === item.href || currentPathname.startsWith(item.href + '/');
+          const unread = item.href === MESSAGES_HREF ? unreadMessages : 0;
           return (
             <Link
               key={item.href}
@@ -102,7 +109,15 @@ const AppSidebar = () => {
               }`}
             >
               <item.icon size={18} />
-              {item.label}
+              <span className='flex-1'>{item.label}</span>
+              {unread > 0 && (
+                <span
+                  className='inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-destructive-foreground'
+                  aria-label={`${unread} unread ${unread === 1 ? 'message' : 'messages'}`}
+                >
+                  {formatUnread(unread)}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -150,9 +165,13 @@ const AppSidebar = () => {
         <SidebarLogo compact />
         <button
           onClick={() => setMobileSidebarOpen((prev) => !prev)}
-          className='shrink-0 rounded-lg p-2 text-foreground'
+          className='relative shrink-0 rounded-lg p-2 text-foreground'
+          aria-label={unreadMessages > 0 ? `Open menu, ${unreadMessages} unread messages` : 'Open menu'}
         >
           {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+          {!mobileSidebarOpen && unreadMessages > 0 && (
+            <span className='absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card' />
+          )}
         </button>
       </div>
 
