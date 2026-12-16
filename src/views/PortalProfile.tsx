@@ -65,7 +65,11 @@ const validate = (values: FormValues): FieldErrors => {
 };
 
 /** Routes each server validation message to the field it is about, falling back to the form. */
-const mapServerErrors = (messages: string[], sent: PortalProfileUpdateInput): FieldErrors => {
+const mapServerErrors = (
+  messages: string[],
+  englishMessages: string[],
+  sent: PortalProfileUpdateInput
+): FieldErrors => {
   const errors: FieldErrors = {};
   const sentNames = (['firstName', 'lastName'] as const).filter((field) => field in sent);
 
@@ -79,8 +83,9 @@ const mapServerErrors = (messages: string[], sent: PortalProfileUpdateInput): Fi
     return null;
   };
 
-  for (const message of messages) {
-    const key = fieldFor(message) ?? 'form';
+  // Matched on the English text, shown in the client's language
+  for (const [i, message] of messages.entries()) {
+    const key = fieldFor(englishMessages[i] ?? message) ?? 'form';
     errors[key] = errors[key] ? `${errors[key]}. ${message}` : message;
   }
   return errors;
@@ -142,7 +147,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
         return;
       }
       if (error instanceof ApiError && error.statusCode === 400) {
-        setErrors(mapServerErrors(error.messages, changes));
+        setErrors(mapServerErrors(error.messages, error.englishMessages, changes));
         return;
       }
       setErrors({

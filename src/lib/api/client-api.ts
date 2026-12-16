@@ -46,12 +46,29 @@ export class ApiError extends Error {
   statusCode: number;
   /** Every message the server sent; validation failures can carry several. */
   messages: string[];
+  /**
+   * The same messages in English, whatever language the client reads. Branch
+   * on these, never on `message(s)`, which are shown and translated.
+   */
+  englishMessages: string[];
 
-  constructor(statusCode: number, message: string, messages: string[] = [message]) {
+  constructor(
+    statusCode: number,
+    message: string,
+    messages: string[] = [message],
+    englishMessages: string[] = messages
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.messages = messages;
+    // Paired by index with `messages`; fall back if the server's counts differ
+    this.englishMessages = englishMessages.length === messages.length ? englishMessages : messages;
+  }
+
+  /** The whole message in English, for matching against known server texts. */
+  get englishMessage(): string {
+    return this.englishMessages.join('. ') || this.message;
   }
 }
 
@@ -191,13 +208,21 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
   }
 
   if (!response.ok) {
-    const rawMessage = isObject(payload) ? payload.message : undefined;
-    const messages = (Array.isArray(rawMessage) ? rawMessage : [rawMessage]).filter(
-      (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
-    );
+    const toMessages = (raw: unknown) =>
+      (Array.isArray(raw) ? raw : [raw]).filter(
+        (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
+      );
+    const messages = toMessages(isObject(payload) ? payload.message : undefined);
+    const englishMessages = toMessages(isObject(payload) ? payload.englishMessage : undefined);
     const fallback = response.statusText || 'Request failed';
+    const shown = messages.length ? messages : [fallback];
 
-    throw new ApiError(response.status, messages.join('. ') || fallback, messages.length ? messages : [fallback]);
+    throw new ApiError(
+      response.status,
+      messages.join('. ') || fallback,
+      shown,
+      englishMessages.length ? englishMessages : shown
+    );
   }
 
   return payload;
@@ -206,7 +231,7 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
 const isSignatureTokenError = (error: unknown): boolean => {
   if (!(error instanceof ApiError) || error.statusCode !== 401) return false;
 
-  const message = error.message.toLowerCase();
+  const message = error.englishMessage.toLowerCase();
   if (!message) return true;
   if (message.includes('signature')) return true;
   if (message.includes('client token')) return true;

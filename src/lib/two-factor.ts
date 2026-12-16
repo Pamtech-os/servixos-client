@@ -69,15 +69,17 @@ export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
   if (!(error instanceof ApiError)) return { kind: 'unknown', message: fallbackMessage(error) };
 
   const { statusCode, message } = error;
+  // Branch on the English text; show `message`, which is in the client's language
+  const english = error.englishMessage;
 
   switch (statusCode) {
     case 401:
       // Verify route only: anything other than a wrong code means the challenge is unusable.
-      return message === MESSAGES.invalidCode
+      return english === MESSAGES.invalidCode
         ? { kind: 'invalid_code', message }
         : { kind: 'challenge_expired', message };
     case 429:
-      return message.startsWith(MESSAGES.lockedPrefix)
+      return english.startsWith(MESSAGES.lockedPrefix)
         ? { kind: 'locked', message }
         : { kind: 'rate_limited', message: GENERIC_RATE_LIMIT };
     case 404:
@@ -85,12 +87,12 @@ export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
     case 409:
       return { kind: 'refresh_status', message };
     case 400:
-      if (message === MESSAGES.incorrectPassword) return { kind: 'incorrect_password', message };
-      if (message === MESSAGES.invalidCode || message === MESSAGES.codeShape) {
+      if (english === MESSAGES.incorrectPassword) return { kind: 'incorrect_password', message };
+      if (english === MESSAGES.invalidCode || english === MESSAGES.codeShape) {
         return { kind: 'invalid_code', message };
       }
-      if (message === MESSAGES.noSetup) return { kind: 'restart_setup', message };
-      if (message === MESSAGES.notEnabled) return { kind: 'refresh_status', message };
+      if (english === MESSAGES.noSetup) return { kind: 'restart_setup', message };
+      if (english === MESSAGES.notEnabled) return { kind: 'refresh_status', message };
       return { kind: 'unknown', message: fallbackMessage(error) };
     default:
       return { kind: 'unknown', message: fallbackMessage(error) };

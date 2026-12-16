@@ -76,10 +76,11 @@ const requestFieldFor = (message: string): RequestField => {
   }
 };
 
-const toRequestErrors = (messages: string[]): RequestErrors => {
+/** Routes each message to its field by its English text, showing the translated one. */
+const toRequestErrors = (messages: string[], englishMessages: string[]): RequestErrors => {
   const errors: RequestErrors = {};
-  for (const message of messages) {
-    const field = requestFieldFor(message);
+  for (const [i, message] of messages.entries()) {
+    const field = requestFieldFor(englishMessages[i] ?? message);
     errors[field] = errors[field] ? `${errors[field]}. ${message}` : message;
   }
   return errors;
@@ -150,7 +151,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
       if (handleSharedError(error)) return false;
 
       if (error instanceof ApiError && error.statusCode === 429) {
-        const locked = error.message.startsWith(SERVER_MESSAGES.stepUpLockedPrefix);
+        const locked = error.englishMessage.startsWith(SERVER_MESSAGES.stepUpLockedPrefix);
         setStep('request');
         setRequestErrors(
           locked
@@ -161,7 +162,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
       }
 
       if (error instanceof ApiError && error.statusCode === 400) {
-        const errors = toRequestErrors(error.messages);
+        const errors = toRequestErrors(error.messages, error.englishMessages);
         if (errors.twoFactorCode && !needsTwoFactor) {
           setForceTwoFactor(true);
           void queryClient.invalidateQueries({ queryKey: queryKeys.twoFactor });
@@ -258,7 +259,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
         return;
       }
       if (error instanceof ApiError && error.statusCode === 400) {
-        setCodeExhausted(error.message === SERVER_MESSAGES.emailCodeTooManyAttempts);
+        setCodeExhausted(error.englishMessage === SERVER_MESSAGES.emailCodeTooManyAttempts);
         setEmailCode('');
         setVerifyError(error.message);
         requestAnimationFrame(() => emailCodeRef.current?.focus());
