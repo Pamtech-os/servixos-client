@@ -538,8 +538,8 @@ const PortalMessages = () => {
                           setActiveProvider(conversation.providerId);
                           setIsProviderTyping(false);
                         }}
-                        className={`w-full border-b border-border/50 p-3.5 text-left transition-colors hover:bg-muted/50 flex items-center gap-3 ${
-                          isActive ? 'border-l-2 border-l-primary bg-primary/5' : ''
+                        className={`w-full border-b border-border/50 p-3.5 text-start transition-colors hover:bg-muted/50 flex items-center gap-3 ${
+                          isActive ? 'border-s-2 border-s-primary bg-primary/5' : ''
                         }`}
                       >
                         <div className='relative shrink-0'>
@@ -549,7 +549,7 @@ const PortalMessages = () => {
                             </AvatarFallback>
                           </Avatar>
                           <span
-                            className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
+                            className={`absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
                               onlineProviders.has(conversation.providerId) ? 'bg-green-500' : 'bg-gray-400'
                             }`}
                           />
@@ -693,8 +693,8 @@ const PortalMessages = () => {
                           <div
                             className={`inline-block rounded-2xl px-4 py-2.5 text-sm ${
                               isClient
-                                ? 'rounded-br-md bg-primary text-primary-foreground'
-                                : 'rounded-bl-md bg-muted text-foreground'
+                                ? 'rounded-ee-md bg-primary text-primary-foreground'
+                                : 'rounded-es-md bg-muted text-foreground'
                             }`}
                           >
                             {message.content}
@@ -726,7 +726,7 @@ const PortalMessages = () => {
                         <span className='text-xs font-medium'>
                           {activeConversation?.businessName ?? 'Provider'}
                         </span>
-                        <div className='inline-flex items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3'>
+                        <div className='inline-flex items-center gap-1 rounded-2xl rounded-es-md bg-muted px-4 py-3'>
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]' />
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]' />
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60' />

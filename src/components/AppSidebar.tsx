@@ -22,6 +22,8 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useI18n, useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
 import { useUI } from '@/contexts/UIContext';
 import { SECURITY_HREF } from '@/lib/two-factor';
 import { usePortalUnreadMessagesCount } from '@/lib/server-state/hooks';
@@ -32,41 +34,46 @@ const MESSAGES_HREF = '/messages';
 const formatUnread = (count: number) => (count > 99 ? '99+' : String(count));
 
 const navItems = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Invoices', href: '/invoices', icon: FileText },
-  { label: 'Files', href: '/files', icon: FolderOpen },
-  { label: 'Contracts', href: '/contracts', icon: ScrollText },
-  { label: 'Jobs', href: '/jobs', icon: Briefcase },
-  { label: 'Messages', href: MESSAGES_HREF, icon: MessageSquare },
-  { label: 'Contacts', href: '/contacts', icon: Contact },
+  { labelKey: 'nav.dashboard' as TranslationKey, href: '/dashboard', icon: LayoutDashboard },
+  { labelKey: 'nav.invoices' as TranslationKey, href: '/invoices', icon: FileText },
+  { labelKey: 'nav.files' as TranslationKey, href: '/files', icon: FolderOpen },
+  { labelKey: 'nav.contracts' as TranslationKey, href: '/contracts', icon: ScrollText },
+  { labelKey: 'nav.jobs' as TranslationKey, href: '/jobs', icon: Briefcase },
+  { labelKey: 'nav.messages' as TranslationKey, href: MESSAGES_HREF, icon: MessageSquare },
+  { labelKey: 'nav.contacts' as TranslationKey, href: '/contacts', icon: Contact },
 ] as const;
 
 const accountItems = [
-  { label: 'Profile', href: '/profile', icon: UserRound },
-  { label: 'Security', href: SECURITY_HREF, icon: ShieldCheck },
+  { labelKey: 'nav.profile' as TranslationKey, href: '/profile', icon: UserRound },
+  { labelKey: 'nav.security' as TranslationKey, href: SECURITY_HREF, icon: ShieldCheck },
 ] as const;
 
 interface SidebarLogoProps {
   compact?: boolean;
 }
 
-const SidebarLogo = memo(({ compact = false }: SidebarLogoProps) => (
-  <div className={compact ? 'flex min-w-0 items-center gap-2' : 'flex items-center gap-2 px-4 py-5'}>
-    <Image
-      src={servixLogo}
-      alt='Client Portal'
-      className={compact ? 'h-7 w-7 shrink-0' : 'h-8 w-8 shrink-0'}
-      priority
-    />
-    <span
-      className={`font-display font-bold ${
-        compact ? 'max-w-[7.5rem] truncate text-sm sm:max-w-none sm:text-base' : 'text-lg'
-      }`}
+const SidebarLogo = memo(({ compact = false }: SidebarLogoProps) => {
+  const t = useT();
+  return (
+    <div
+      className={compact ? 'flex min-w-0 items-center gap-2' : 'flex items-center gap-2 px-4 py-5'}
     >
-      Client Portal
-    </span>
-  </div>
-));
+      <Image
+        src={servixLogo}
+        alt={t('sidebar.portalName')}
+        className={compact ? 'h-7 w-7 shrink-0' : 'h-8 w-8 shrink-0'}
+        priority
+      />
+      <span
+        className={`font-display font-bold ${
+          compact ? 'max-w-[7.5rem] truncate text-sm sm:max-w-none sm:text-base' : 'text-lg'
+        }`}
+      >
+        {t('sidebar.portalName')}
+      </span>
+    </div>
+  );
+});
 SidebarLogo.displayName = 'SidebarLogo';
 
 const AppSidebar = () => {
@@ -76,6 +83,7 @@ const AppSidebar = () => {
   const { logout } = useAuth();
   const { isDarkMode, toggleTheme, mobileSidebarOpen, setMobileSidebarOpen } = useUI();
   const unreadMessages = usePortalUnreadMessagesCount();
+  const { t, dir } = useI18n();
 
   useEffect(() => {
     [...navItems, ...accountItems].forEach((item) => {
@@ -109,11 +117,13 @@ const AppSidebar = () => {
               }`}
             >
               <item.icon size={18} />
-              <span className='flex-1'>{item.label}</span>
+              <span className='flex-1'>{t(item.labelKey)}</span>
               {unread > 0 && (
                 <span
                   className='inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-destructive-foreground'
-                  aria-label={`${unread} unread ${unread === 1 ? 'message' : 'messages'}`}
+                  aria-label={t(unread === 1 ? 'sidebar.unreadMessage' : 'sidebar.unreadMessages', {
+                    count: unread,
+                  })}
                 >
                   {formatUnread(unread)}
                 </span>
@@ -135,7 +145,7 @@ const AppSidebar = () => {
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             }`}
           >
-            <item.icon size={18} /> {item.label}
+            <item.icon size={18} /> {t(item.labelKey)}
           </Link>
         ))}
         <button
@@ -143,13 +153,13 @@ const AppSidebar = () => {
           className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
         >
           {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
-          {isDarkMode ? 'Light Mode' : 'Dark Mode'}
+          {isDarkMode ? t('sidebar.lightMode') : t('sidebar.darkMode')}
         </button>
         <button
           onClick={() => void handleLogout()}
           className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition-colors hover:bg-destructive/10'
         >
-          <LogOut size={18} /> Sign Out
+          <LogOut size={18} /> {t('sidebar.signOut')}
         </button>
       </div>
     </div>
@@ -157,20 +167,24 @@ const AppSidebar = () => {
 
   return (
     <>
-      <aside className='fixed left-0 top-0 z-40 hidden h-screen w-60 border-r border-border bg-card lg:block'>
+      <aside className='fixed start-0 top-0 z-40 hidden h-screen w-60 border-e border-border bg-card lg:block'>
         {navContent}
       </aside>
 
-      <div className='fixed left-0 right-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden'>
+      <div className='fixed start-0 end-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden'>
         <SidebarLogo compact />
         <button
           onClick={() => setMobileSidebarOpen((prev) => !prev)}
           className='relative shrink-0 rounded-lg p-2 text-foreground'
-          aria-label={unreadMessages > 0 ? `Open menu, ${unreadMessages} unread messages` : 'Open menu'}
+          aria-label={
+            unreadMessages > 0
+              ? t('sidebar.openMenuUnread', { count: unreadMessages })
+              : t('sidebar.openMenu')
+          }
         >
           {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
           {!mobileSidebarOpen && unreadMessages > 0 && (
-            <span className='absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card' />
+            <span className='absolute end-1 top-1 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card' />
           )}
         </button>
       </div>
@@ -186,11 +200,11 @@ const AppSidebar = () => {
               onClick={() => setMobileSidebarOpen(false)}
             />
             <motion.aside
-              initial={{ x: -260 }}
+              initial={{ x: dir === 'rtl' ? 260 : -260 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
+              exit={{ x: dir === 'rtl' ? 260 : -260 }}
               transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-              className='fixed left-0 top-0 z-50 h-screen w-60 border-r border-border bg-card lg:hidden'
+              className='fixed start-0 top-0 z-50 h-screen w-60 border-e border-border bg-card lg:hidden'
             >
               {navContent}
             </motion.aside>

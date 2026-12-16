@@ -19,8 +19,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Space Grotesk'", 'sans-serif'],
-        body: ["'DM Sans'", 'sans-serif'],
+        display: ["'Space Grotesk'", "'Noto Sans Arabic'", 'sans-serif'],
+        body: ["'DM Sans'", "'Noto Sans Arabic'", 'sans-serif'],
       },
       colors: {
         border: 'hsl(var(--border))',

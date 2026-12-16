@@ -1,13 +1,14 @@
 'use client';
 
 import { type ReactNode, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import AppSidebar from '@/components/AppSidebar';
 import AppHeader from '@/components/AppHeader';
 import ForcePasswordChangeGate from '@/components/ForcePasswordChangeGate';
 import TwoFactorReminderBanner from '@/components/two-factor/TwoFactorReminderBanner';
 import { useAuth } from '@/contexts/AuthContext';
+import { useI18n } from '@/i18n/I18nProvider';
 import {
   getPortalDashboard,
   getPortalActivities,
@@ -55,7 +56,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     queryClient.prefetchQuery({ queryKey: queryKeys.files, queryFn: getPortalFiles });
     queryClient.prefetchQuery({ queryKey: queryKeys.contracts, queryFn: getPortalContracts });
     queryClient.prefetchQuery({ queryKey: queryKeys.jobs, queryFn: () => getPortalJobs() });
-    queryClient.prefetchQuery({ queryKey: queryKeys.conversations, queryFn: getPortalConversations });
+    queryClient.prefetchQuery({
+      queryKey: queryKeys.conversations,
+      queryFn: getPortalConversations,
+    });
     queryClient.prefetchQuery({ queryKey: queryKeys.messages, queryFn: getPortalMessages });
     queryClient.prefetchQuery({ queryKey: queryKeys.providers, queryFn: getServiceProviders });
     queryClient.prefetchQuery({ queryKey: queryKeys.activities, queryFn: getPortalActivities });
@@ -74,6 +78,19 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     void connectClientMessagesSocket();
   }, [auth.isLoggedIn, isHydrated]);
 
+  // The account's saved language wins over this device's last one
+  const { setLanguage } = useI18n();
+  const { data: profile } = useQuery({
+    queryKey: queryKeys.profile,
+    queryFn: getPortalProfile,
+    enabled: isHydrated && auth.isLoggedIn,
+    staleTime: 5 * 60 * 1000,
+  });
+  const accountLanguage = profile?.language;
+  useEffect(() => {
+    if (accountLanguage) setLanguage(accountLanguage);
+  }, [accountLanguage, setLanguage]);
+
   if (!isHydrated) {
     return <div className='min-h-screen bg-background' />;
   }
@@ -85,7 +102,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   return (
     <div className='min-h-screen bg-background'>
       <AppSidebar />
-      <div className='lg:ml-60'>
+      <div className='lg:ms-60'>
         <div className='pt-14 lg:pt-0'>
           <AppHeader />
           <main>

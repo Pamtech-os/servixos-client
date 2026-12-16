@@ -278,7 +278,7 @@ const ForgotPassword = () => {
             <div className='relative'>
               <Image src={servixLogo} alt='Servix OS' className='h-12 w-12' priority />
               <motion.div
-                className='absolute -right-1 -top-1'
+                className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >

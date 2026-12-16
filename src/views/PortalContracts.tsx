@@ -177,7 +177,7 @@ const PortalContracts = () => {
                 <TableRow>
                   <TableHead>Contract Name</TableHead>
                   <TableHead>Date Sent</TableHead>
-                  <TableHead className='text-right'>Amount</TableHead>
+                  <TableHead className='text-end'>Amount</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -213,7 +213,7 @@ const PortalContracts = () => {
                         </div>
                       </TableCell>
                       <TableCell>{contract.dateSent}</TableCell>
-                      <TableCell className='text-right font-semibold'>
+                      <TableCell className='text-end font-semibold'>
                         {formatContractAmount(contract.amount, contract.currency)}
                       </TableCell>
                       <TableCell>
@@ -223,7 +223,7 @@ const PortalContracts = () => {
                               variant='outline'
                               className='border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
                             >
-                              <Check className='mr-1 h-3 w-3' /> Signed
+                              <Check className='me-1 h-3 w-3' /> Signed
                             </Badge>
                           ) : contract.status === 'expired' ? (
                             <Badge

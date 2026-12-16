@@ -1,6 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useI18n } from '@/i18n/I18nProvider';
+import type { Language } from '@/i18n/languages';
 import {
   disablePortalTwoFactor,
   enablePortalTwoFactor,
@@ -23,9 +26,11 @@ import {
   getServiceProviders,
   submitPortalJobReview,
   updatePortalProfile,
+  updatePortalLanguage,
   type ClientInvoiceFilter,
   type ClientJobFilter,
 } from '@/lib/api/portal-api';
+import type { PortalProfile } from '@/lib/api/portal-api';
 import { queryKeys } from '@/lib/server-state/query-keys';
 
 const STALE_TIME = 1000 * 60 * 5;
@@ -83,7 +88,10 @@ export const usePortalUnreadMessagesCount = (enabled = true) =>
     refetchInterval: UNREAD_POLL_INTERVAL_MS,
     enabled,
     select: (conversations) =>
-      conversations.reduce((total, conversation) => total + (conversation.clientUnreadCount || 0), 0),
+      conversations.reduce(
+        (total, conversation) => total + (conversation.clientUnreadCount || 0),
+        0
+      ),
   }).data ?? 0;
 
 export const usePortalMessagesQuery = () =>
@@ -198,6 +206,30 @@ export const useUpdatePortalProfileMutation = () => {
     mutationFn: updatePortalProfile,
     // The PATCH response is the full profile, so no refetch is needed.
     onSuccess: (profile) => queryClient.setQueryData(queryKeys.profile, profile),
+  });
+};
+
+/**
+ * Switches the portal to `language` straight away, then saves it on the
+ * account so it follows the client to other devices. Switches back if the save fails.
+ */
+export const useChangeLanguageMutation = () => {
+  const queryClient = useQueryClient();
+  const { language: current, setLanguage, t } = useI18n();
+  return useMutation({
+    mutationFn: updatePortalLanguage,
+    onMutate: (language: Language) => {
+      setLanguage(language);
+      return { previous: current };
+    },
+    onError: (_err, _language, context) => {
+      if (context) setLanguage(context.previous);
+      toast.error(t('language.failed'));
+    },
+    onSuccess: ({ language }) =>
+      queryClient.setQueryData<PortalProfile>(queryKeys.profile, (profile) =>
+        profile ? { ...profile, language } : profile
+      ),
   });
 };
 

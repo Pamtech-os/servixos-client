@@ -69,7 +69,7 @@ const PortalFiles = () => {
                   <TableHead>Format</TableHead>
                   <TableHead>Size</TableHead>
                   <TableHead>Date</TableHead>
-                  <TableHead className='text-right'>Action</TableHead>
+                  <TableHead className='text-end'>Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -110,7 +110,7 @@ const PortalFiles = () => {
                         </TableCell>
                         <TableCell>{file.filesize}</TableCell>
                         <TableCell>{file.generatedDate}</TableCell>
-                        <TableCell className='text-right'>
+                        <TableCell className='text-end'>
                           <Button
                             variant='ghost'
                             size='sm'

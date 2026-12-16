@@ -31,7 +31,7 @@ const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelP
     <div className='space-y-4'>
       <div className='space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
         <p className='font-medium'>This is the only time you’ll see these codes.</p>
-        <ul className='list-disc space-y-0.5 pl-4'>
+        <ul className='list-disc space-y-0.5 ps-4'>
           <li>Each code works once, in place of the code from your app.</li>
           <li>Keep them somewhere safe that isn’t your phone, such as a password manager or a printed copy.</li>
           <li>Running low? Generate a new set any time from this Security page.</li>

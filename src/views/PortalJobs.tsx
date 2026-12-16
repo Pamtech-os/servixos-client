@@ -204,7 +204,7 @@ const ReviewDialogContent = ({
               placeholder={`How was "${jobTitle}"?`}
               className='w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'
             />
-            <p className='text-right text-xs text-muted-foreground'>{comment.length}/1000</p>
+            <p className='text-end text-xs text-muted-foreground'>{comment.length}/1000</p>
           </div>
 
           <motion.div whileTap={{ scale: 0.97 }}>
@@ -399,7 +399,7 @@ const PortalJobs = () => {
                           {statusLabels[job.status] ?? job.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className='text-right'>
+                      <TableCell className='text-end'>
                         {job.status === 'completed' && (
                           <Button
                             size='sm'

@@ -109,11 +109,11 @@ const ConfirmBooking = ({ token }: { token: string }) => {
               </p>
 
               {(state.booking.service || state.booking.requestedDate) && (
-                <dl className='w-full space-y-2 rounded-lg border border-border bg-muted/40 p-4 text-left text-sm'>
+                <dl className='w-full space-y-2 rounded-lg border border-border bg-muted/40 p-4 text-start text-sm'>
                   {state.booking.service && (
                     <div className='flex justify-between gap-4'>
                       <dt className='text-muted-foreground'>Service</dt>
-                      <dd className='text-right font-medium'>{state.booking.service}</dd>
+                      <dd className='text-end font-medium'>{state.booking.service}</dd>
                     </div>
                   )}
                   {state.booking.requestedDate && (
@@ -121,7 +121,7 @@ const ConfirmBooking = ({ token }: { token: string }) => {
                       <dt className='flex items-center gap-1.5 text-muted-foreground'>
                         <CalendarDays className='h-3.5 w-3.5' /> Requested for
                       </dt>
-                      <dd className='text-right font-medium'>{state.booking.requestedDate}</dd>
+                      <dd className='text-end font-medium'>{state.booking.requestedDate}</dd>
                     </div>
                   )}
                 </dl>

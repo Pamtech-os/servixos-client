@@ -154,7 +154,7 @@ const PortalInvoices = () => {
                   <TableHead>Invoice #</TableHead>
                   <TableHead>Issued Date</TableHead>
                   <TableHead>Due Date</TableHead>
-                  <TableHead className='text-right'>Amount</TableHead>
+                  <TableHead className='text-end'>Amount</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -186,7 +186,7 @@ const PortalInvoices = () => {
                       <TableCell className='font-medium'>{invoice.invoiceNumber}</TableCell>
                       <TableCell>{invoice.issuedDate}</TableCell>
                       <TableCell>{invoice.dueDate}</TableCell>
-                      <TableCell className='text-right font-semibold'>
+                      <TableCell className='text-end font-semibold'>
                         ${invoice.amount.toLocaleString()}
                       </TableCell>
                       <TableCell>

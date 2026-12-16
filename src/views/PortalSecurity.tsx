@@ -96,7 +96,7 @@ const HowItWorks = () => (
       <li key={step.title} className='flex gap-3 rounded-lg border border-border bg-muted/30 p-3'>
         <div className='relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
           <step.icon className='h-4 w-4' />
-          <span className='absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground'>
+          <span className='absolute -end-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground'>
             {index + 1}
           </span>
         </div>
@@ -241,7 +241,7 @@ const FaqItem = ({ question, answer }: { question: string; answer: string }) => 
         type='button'
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className='flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium'
+        className='flex w-full items-center justify-between gap-3 py-3 text-start text-sm font-medium'
       >
         {question}
         <ChevronDown

@@ -166,7 +166,7 @@ const TwoFactorChallengeForm = ({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className='list-disc space-y-1.5 overflow-hidden px-3 pb-3 pl-7 text-xs text-muted-foreground'
+              className='list-disc space-y-1.5 overflow-hidden px-3 pb-3 ps-7 text-xs text-muted-foreground'
             >
               <li>
                 <span className='font-medium text-foreground'>Code not accepted?</span> Codes change

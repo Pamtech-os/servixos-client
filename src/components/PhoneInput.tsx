@@ -37,9 +37,9 @@ const PhoneInput = ({ id, value, onChange, invalid, disabled, describedBy }: Pho
         <SelectContent className='max-h-72'>
           {countries.map((country) => (
             <SelectItem key={country.iso} value={country.iso}>
-              <span className='mr-2'>{country.flag}</span>
+              <span className='me-2'>{country.flag}</span>
               {country.name}
-              <span className='ml-1.5 text-muted-foreground'>+{country.dialCode}</span>
+              <span className='ms-1.5 text-muted-foreground'>+{country.dialCode}</span>
             </SelectItem>
           ))}
         </SelectContent>

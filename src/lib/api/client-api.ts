@@ -1,4 +1,6 @@
 import { type ClientProfile } from '@/lib/api/client-session';
+import type { Language } from '@/i18n/languages';
+import { getRequestLanguage } from '@/i18n/request-language';
 
 export interface ApiMeta {
   total: number;
@@ -265,6 +267,7 @@ const requestEnvelope = async <T>({
   const send = async (forceRefreshClientToken = false): Promise<ApiEnvelope<T>> => {
     const requestHeaders: Record<string, string> = {
       Accept: 'application/json',
+      'Accept-Language': getRequestLanguage(),
       'x-channel': 'web',
       ...headers,
     };
@@ -622,6 +625,8 @@ export interface ClientProfileDetails {
   isEmailVerified: boolean;
   lastLoginAt?: string | null;
   serviceProvider: { id: string; businessName: string };
+  /** The account's chosen language; the portal switches to it on sign-in. */
+  language?: Language;
 }
 
 /** Only changed fields; the server rejects unknown fields (email included) and an empty body. */
@@ -919,6 +924,14 @@ export const clientPortalApi = {
   /** Responds with the full updated profile. */
   updateProfile: async (input: ClientProfileUpdateInput): Promise<ClientProfileDetails> => {
     const envelope = await withAuth<ClientProfileDetails>('PATCH', PROFILE_PATH, input);
+    return envelope.data;
+  },
+
+  /** Saves the signed-in client's own language. */
+  updateLanguage: async (language: Language): Promise<{ language: Language }> => {
+    const envelope = await withAuth<{ language: Language }>('PATCH', `${PROFILE_PATH}/language`, {
+      language,
+    });
     return envelope.data;
   },
 

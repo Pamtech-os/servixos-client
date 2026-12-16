@@ -1,3 +1,4 @@
+import { isLanguage, type Language } from '@/i18n/languages';
 import {
   clientAuthApi,
   clientPortalApi,
@@ -255,8 +256,7 @@ const mapConversation = (conversation: ClientConversation): PortalConversation =
     supportEmail: conversation.serviceProvider.supportEmail ?? '',
     avatarInitials: conversation.serviceProvider.avatarInitials,
     lastMessageContent: conversation.lastMessageContent,
-    lastMessageAt:
-      lastMessageAt && !Number.isNaN(lastMessageAt.getTime()) ? lastMessageAt : null,
+    lastMessageAt: lastMessageAt && !Number.isNaN(lastMessageAt.getTime()) ? lastMessageAt : null,
     clientUnreadCount: conversation.clientUnreadCount,
   };
 };
@@ -432,6 +432,7 @@ export interface PortalProfile {
   /** Localised date and time, or null when the client has never signed in. */
   lastLoginAt: string | null;
   serviceProvider: { id: string; businessName: string };
+  language: Language | null;
 }
 
 const toDateTimeLabel = (value: string | null | undefined): string | null => {
@@ -460,8 +461,13 @@ const mapProfile = (profile: ClientProfileDetails): PortalProfile => {
       id: profile.serviceProvider?.id ?? '',
       businessName: profile.serviceProvider?.businessName ?? '',
     },
+    language: isLanguage(profile.language) ? profile.language : null,
   };
 };
+
+/** Saves the client's own language. */
+export const updatePortalLanguage = (language: Language) =>
+  clientPortalApi.updateLanguage(language);
 
 export const getPortalProfile = async (): Promise<PortalProfile> =>
   mapProfile(await clientPortalApi.getProfile());
