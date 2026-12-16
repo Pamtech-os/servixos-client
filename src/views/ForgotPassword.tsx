@@ -209,7 +209,7 @@ const ForgotPassword = () => {
     e.preventDefault();
     const errs: typeof passwordErrors = {};
     if (!newPassword) errs.newPassword = 'Password is required';
-    else if (newPassword.length < 8) errs.newPassword = 'Password must be at least 8 characters';
+    else if (newPassword.length < 10) errs.newPassword = 'Password must be at least 10 characters';
     else if (!/[A-Z]/.test(newPassword))
       errs.newPassword = 'Password must include at least one uppercase letter';
     else if (!/\d/.test(newPassword))
