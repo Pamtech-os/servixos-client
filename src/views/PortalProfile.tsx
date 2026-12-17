@@ -56,11 +56,11 @@ const buildChanges = (values: FormValues, profile: PortalProfile): PortalProfile
   return changes;
 };
 
-const validate = (values: FormValues): FieldErrors => {
+const validate = (values: FormValues, t: ReturnType<typeof useT>): FieldErrors => {
   const errors: FieldErrors = {};
-  if (!values.firstName.trim()) errors.firstName = 'First name cannot be empty';
+  if (!values.firstName.trim()) errors.firstName = t('profileForm.firstNameEmpty');
   const phoneError = validatePhone(values.phone);
-  if (phoneError) errors.phone = phoneError;
+  if (phoneError) errors.phone = t(phoneError);
   return errors;
 };
 
@@ -103,6 +103,7 @@ const FieldError = ({ id, message }: { id: string; message?: string }) =>
   ) : null;
 
 const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
+  const t = useT();
   const router = useRouter();
   const { applyProfileUpdate, logout } = useAuth();
   const updateProfile = useUpdatePortalProfileMutation();
@@ -127,7 +128,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
     event.preventDefault();
     if (!isDirty || saving) return;
 
-    const clientErrors = validate(values);
+    const clientErrors = validate(values, t);
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
       return;
@@ -138,10 +139,10 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
       const updated = await updateProfile.mutateAsync(changes);
       setValues(toFormValues(updated));
       applyProfileUpdate({ name: updated.fullName || updated.email, phone: updated.phone });
-      toast.success('Profile updated');
+      toast.success(t('profileForm.updated'));
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 401) {
-        toast.error('Your session has expired. Please sign in again.');
+        toast.error(t('profileForm.sessionExpired'));
         await logout();
         router.replace('/login?next=%2Fprofile');
         return;
@@ -151,10 +152,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
         return;
       }
       setErrors({
-        form:
-          error instanceof Error
-            ? error.message
-            : 'Unable to update your profile. Please try again.',
+        form: error instanceof Error ? error.message : t('profileForm.updateFailed'),
       });
     }
   };
@@ -163,7 +161,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
     <form onSubmit={handleSubmit} className='space-y-4' noValidate>
       <div className='grid gap-4 sm:grid-cols-2'>
         <div className='space-y-2'>
-          <Label htmlFor='profile-first-name'>First name</Label>
+          <Label htmlFor='profile-first-name'>{t('profileForm.firstName')}</Label>
           <Input
             id='profile-first-name'
             value={values.firstName}
@@ -178,7 +176,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
         </div>
 
         <div className='space-y-2'>
-          <Label htmlFor='profile-last-name'>Last name</Label>
+          <Label htmlFor='profile-last-name'>{t('profileForm.lastName')}</Label>
           <Input
             id='profile-last-name'
             value={values.lastName}
@@ -194,7 +192,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
       </div>
 
       <div className='space-y-2'>
-        <Label htmlFor='profile-email'>Email</Label>
+        <Label htmlFor='profile-email'>{t('profileForm.email')}</Label>
         <div className='flex gap-2'>
           <Input
             id='profile-email'
@@ -210,12 +208,11 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
             disabled={saving}
             onClick={() => setChangingEmail(true)}
           >
-            Change
+            {t('profileForm.change')}
           </Button>
         </div>
         <p id='profile-email-hint' className='text-xs text-muted-foreground'>
-          You sign in with this address. Changing it needs your password and a code sent to the new
-          address.
+          {t('profileForm.emailHint')}
         </p>
         {changingEmail && (
           <ChangeEmailDialog currentEmail={profile.email} onClose={() => setChangingEmail(false)} />
@@ -223,7 +220,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
       </div>
 
       <div className='space-y-2'>
-        <Label htmlFor='profile-phone'>Phone</Label>
+        <Label htmlFor='profile-phone'>{t('profileForm.phone')}</Label>
         <PhoneInput
           id='profile-phone'
           value={values.phone}
@@ -236,7 +233,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
           <FieldError id='profile-phone-error' message={errors.phone} />
         ) : (
           <p id='profile-phone-hint' className='text-xs text-muted-foreground'>
-            Choose your country code, then enter your number. Clear it to remove your number.
+            {t('profileForm.phoneHint')}
           </p>
         )}
       </div>
@@ -253,7 +250,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
             setErrors({});
           }}
         >
-          Discard changes
+          {t('profileForm.discard')}
         </Button>
         <Button
           type='submit'
@@ -264,7 +261,7 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
             <ModernSpinner size='md' color='primary-foreground' />
           ) : (
             <>
-              <Save size={16} /> Save changes
+              <Save size={16} /> {t('profileForm.save')}
             </>
           )}
         </Button>
@@ -273,46 +270,49 @@ const ProfileDetailsForm = ({ profile }: { profile: PortalProfile }) => {
   );
 };
 
-const ProfileSummary = ({ profile }: { profile: PortalProfile }) => (
-  <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
-    <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-lg font-bold text-primary-foreground'>
-      {getInitials(profile)}
-    </div>
-    <div className='min-w-0 space-y-1'>
-      <div className='flex flex-wrap items-center gap-2'>
-        <p className='truncate text-base font-semibold sm:text-lg'>
-          {profile.fullName || profile.email}
-        </p>
-        {profile.isEmailVerified && (
-          <Badge
-            variant='outline'
-            className='gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
-          >
-            <BadgeCheck className='h-3 w-3' /> Verified
-          </Badge>
-        )}
+const ProfileSummary = ({ profile }: { profile: PortalProfile }) => {
+  const t = useT();
+  return (
+    <div className='flex flex-col gap-4 sm:flex-row sm:items-center'>
+      <div className='flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-lg font-bold text-primary-foreground'>
+        {getInitials(profile)}
       </div>
-      <dl className='space-y-0.5 text-sm text-muted-foreground'>
-        {profile.serviceProvider.businessName && (
-          <div className='flex items-center gap-1.5'>
-            <Building2 className='h-3.5 w-3.5 shrink-0' />
-            <dt>Service provider:</dt>
-            <dd className='truncate font-medium text-foreground'>
-              {profile.serviceProvider.businessName}
-            </dd>
-          </div>
-        )}
-        {profile.lastLoginAt && (
-          <div className='flex items-center gap-1.5'>
-            <Clock className='h-3.5 w-3.5 shrink-0' />
-            <dt>Last sign-in:</dt>
-            <dd>{profile.lastLoginAt}</dd>
-          </div>
-        )}
-      </dl>
+      <div className='min-w-0 space-y-1'>
+        <div className='flex flex-wrap items-center gap-2'>
+          <p className='truncate text-base font-semibold sm:text-lg'>
+            {profile.fullName || profile.email}
+          </p>
+          {profile.isEmailVerified && (
+            <Badge
+              variant='outline'
+              className='gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+            >
+              <BadgeCheck className='h-3 w-3' /> {t('profileForm.verified')}
+            </Badge>
+          )}
+        </div>
+        <dl className='space-y-0.5 text-sm text-muted-foreground'>
+          {profile.serviceProvider.businessName && (
+            <div className='flex items-center gap-1.5'>
+              <Building2 className='h-3.5 w-3.5 shrink-0' />
+              <dt>{t('profileForm.provider')}</dt>
+              <dd className='truncate font-medium text-foreground'>
+                {profile.serviceProvider.businessName}
+              </dd>
+            </div>
+          )}
+          {profile.lastLoginAt && (
+            <div className='flex items-center gap-1.5'>
+              <Clock className='h-3.5 w-3.5 shrink-0' />
+              <dt>{t('profileForm.lastSignIn')}</dt>
+              <dd>{profile.lastLoginAt}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const fadeIn = (delay: number) => ({
   initial: { opacity: 0, y: 20 },

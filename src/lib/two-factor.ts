@@ -46,8 +46,6 @@ const MESSAGES = {
   lockedPrefix: 'Too many incorrect codes',
 } as const;
 
-const GENERIC_RATE_LIMIT = 'Too many requests. Please try again in a minute.';
-
 export type TwoFactorErrorKind =
   /** Wrong code on sign-in verify: clear input and retry with the same challenge. */
   | 'invalid_code'
@@ -67,11 +65,14 @@ export interface TwoFactorErrorInfo {
   message: string;
 }
 
-const fallbackMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
+const fallbackMessage = (error: unknown, t: ReturnType<typeof useT>): string =>
+  error instanceof Error && error.message ? error.message : t('misc.genericError');
 
-export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
-  if (!(error instanceof ApiError)) return { kind: 'unknown', message: fallbackMessage(error) };
+export const classifyTwoFactorError = (
+  error: unknown,
+  t: ReturnType<typeof useT>
+): TwoFactorErrorInfo => {
+  if (!(error instanceof ApiError)) return { kind: 'unknown', message: fallbackMessage(error, t) };
 
   const { statusCode, message } = error;
   // Branch on the English text; show `message`, which is in the client's language
@@ -86,7 +87,7 @@ export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
     case 429:
       return english.startsWith(MESSAGES.lockedPrefix)
         ? { kind: 'locked', message }
-        : { kind: 'rate_limited', message: GENERIC_RATE_LIMIT };
+        : { kind: 'rate_limited', message: t('misc.rateLimited') };
     case 404:
       return { kind: 'account_not_found', message: message || MESSAGES.accountNotFound };
     case 409:
@@ -98,9 +99,9 @@ export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
       }
       if (english === MESSAGES.noSetup) return { kind: 'restart_setup', message };
       if (english === MESSAGES.notEnabled) return { kind: 'refresh_status', message };
-      return { kind: 'unknown', message: fallbackMessage(error) };
+      return { kind: 'unknown', message: fallbackMessage(error, t) };
     default:
-      return { kind: 'unknown', message: fallbackMessage(error) };
+      return { kind: 'unknown', message: fallbackMessage(error, t) };
   }
 };
 

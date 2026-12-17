@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,10 +18,11 @@ export const useTwoFactorSettingsError = (onClose: () => void) => {
   const queryClient = useQueryClient();
   const router = useRouter();
   const { logout } = useAuth();
+  const t = useT();
 
   return useCallback(
     (error: unknown): TwoFactorErrorInfo | null => {
-      const info = classifyTwoFactorError(error);
+      const info = classifyTwoFactorError(error, t);
 
       if (info.kind === 'refresh_status') {
         toast.info(info.message);
@@ -37,6 +39,6 @@ export const useTwoFactorSettingsError = (onClose: () => void) => {
 
       return info;
     },
-    [logout, onClose, queryClient, router]
+    [logout, onClose, queryClient, router, t]
   );
 };

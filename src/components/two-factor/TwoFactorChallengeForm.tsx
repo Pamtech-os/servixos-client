@@ -75,7 +75,7 @@ const TwoFactorChallengeForm = ({
       const result = await verifyTwoFactor(challenge.challengeToken, toRequestCode(code, mode));
       onSuccess(result);
     } catch (err) {
-      const info = classifyTwoFactorError(err);
+      const info = classifyTwoFactorError(err, t);
 
       switch (info.kind) {
         case 'challenge_expired':

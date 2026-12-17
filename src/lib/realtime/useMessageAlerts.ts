@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,10 +32,17 @@ export const useMessageAlerts = (enabled: boolean) => {
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
+  // Read through a ref so a language change doesn't reconnect the socket.
+  const t = useT();
+  const tRef = useRef(t);
 
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
+
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -74,10 +82,10 @@ export const useMessageAlerts = (enabled: boolean) => {
       // Keep the thread cache fresh so the message is there when the client opens it.
       queryClient.invalidateQueries({ queryKey: queryKeys.messages }).catch(() => undefined);
 
-      toast(`New message from ${previous.businessName}`, {
+      toast(tRef.current('misc.newMessageFrom', { name: previous.businessName }), {
         id: `new-message:${payload.id}`,
         description: payload.lastMessageContent ? truncate(payload.lastMessageContent) : undefined,
-        action: { label: 'View', onClick: () => router.push(MESSAGES_HREF) },
+        action: { label: tRef.current('misc.view'), onClick: () => router.push(MESSAGES_HREF) },
       });
     };
 
