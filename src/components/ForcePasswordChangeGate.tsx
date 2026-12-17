@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { ShieldAlert } from 'lucide-react';
 import ChangePasswordForm from '@/components/ChangePasswordForm';
 
@@ -10,6 +11,7 @@ interface ForcePasswordChangeGateProps {
 }
 
 const ForcePasswordChangeGate = ({ open, userEmail, onSuccess }: ForcePasswordChangeGateProps) => {
+  const t = useT();
   if (!open) return null;
 
   return (
@@ -19,11 +21,11 @@ const ForcePasswordChangeGate = ({ open, userEmail, onSuccess }: ForcePasswordCh
           <div className='mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-600'>
             <ShieldAlert className='h-6 w-6' />
           </div>
-          <h2 className='font-display text-xl font-bold'>Update Temporary Password</h2>
+          <h2 className='font-display text-xl font-bold'>{t('password.tempTitle')}</h2>
           <p className='text-sm text-muted-foreground'>
-            For security, you must change your temporary password before continuing.
+            {t('password.tempBody')}
           </p>
-          {userEmail && <p className='text-xs text-muted-foreground'>Signed in as {userEmail}</p>}
+          {userEmail && <p className='text-xs text-muted-foreground'>{t('password.signedInAs', { email: userEmail })}</p>}
         </div>
 
         <ChangePasswordForm idPrefix='gate' fullWidthSubmit onSuccess={onSuccess} />

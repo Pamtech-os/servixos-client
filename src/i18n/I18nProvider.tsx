@@ -72,6 +72,14 @@ const languageStore = {
   },
 };
 
+/**
+ * The active language, for formatting in plain functions outside React.
+ * Components still re-render on change because they read `useT`/`useI18n`.
+ */
+export function currentLanguage(): Language {
+  return typeof window === 'undefined' ? 'en' : languageStore.getSnapshot();
+}
+
 export function I18nProvider({ children }: PropsWithChildren) {
   const language = useSyncExternalStore(
     languageStore.subscribe,
@@ -125,4 +133,15 @@ export function useI18n(): I18nContextValue {
 /** The translate function for the current language. */
 export function useT(): I18nContextValue['t'] {
   return useI18n().t;
+}
+
+const englishT: I18nContextValue['t'] = (key, values) =>
+  translate(EN_MESSAGES, EN_MESSAGES, key, values);
+
+/**
+ * Like useT, but falls back to English outside the provider, for error
+ * screens that may render after the providers themselves failed.
+ */
+export function useSafeT(): I18nContextValue['t'] {
+  return useContext(I18nContext)?.t ?? englishT;
 }

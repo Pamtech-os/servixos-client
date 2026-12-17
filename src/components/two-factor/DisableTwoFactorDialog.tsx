@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ interface DisableTwoFactorDialogProps {
 type FieldErrors = { password?: string; code?: string; form?: string };
 
 const DisableTwoFactorDialog = ({ onClose }: DisableTwoFactorDialogProps) => {
+  const t = useT();
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<TwoFactorCodeMode>('app');
@@ -40,9 +42,9 @@ const DisableTwoFactorDialog = ({ onClose }: DisableTwoFactorDialogProps) => {
     if (locked) return;
 
     const nextErrors: FieldErrors = {};
-    if (!password) nextErrors.password = 'Password is required';
+    if (!password) nextErrors.password = t('auth.passwordRequired');
     const codeError = validateTwoFactorCode(code, mode);
-    if (codeError) nextErrors.code = codeError;
+    if (codeError) nextErrors.code = t(codeError);
     if (nextErrors.password || nextErrors.code) {
       setErrors(nextErrors);
       return;
@@ -53,7 +55,7 @@ const DisableTwoFactorDialog = ({ onClose }: DisableTwoFactorDialogProps) => {
       { password, code: toRequestCode(code, mode) },
       {
         onSuccess: () => {
-          toast.success('Two-factor authentication is off');
+          toast.success(t('twoFactor.disabled'));
           onClose();
         },
         onError: (error) => {
@@ -86,20 +88,19 @@ const DisableTwoFactorDialog = ({ onClose }: DisableTwoFactorDialogProps) => {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className='max-w-md'>
         <DialogHeader>
-          <DialogTitle>Turn off two-factor authentication</DialogTitle>
+          <DialogTitle>{t('twoFactor.disableTitle')}</DialogTitle>
           <DialogDescription>
-            To confirm, enter your password and the 6-digit code from your authenticator app.
+            {t('twoFactor.disableBody')}
           </DialogDescription>
         </DialogHeader>
 
         <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
-          Once it’s off, your password alone will protect your account. You can turn two-factor
-          authentication back on at any time.
+          {t('twoFactor.disableWarning')}
         </div>
 
         <form onSubmit={handleSubmit} className='space-y-4'>
           <div className='space-y-2'>
-            <Label htmlFor='two-factor-disable-password'>Current password</Label>
+            <Label htmlFor='two-factor-disable-password'>{t('twoFactor.currentPassword')}</Label>
             <Input
               id='two-factor-disable-password'
               type='password'
@@ -129,14 +130,14 @@ const DisableTwoFactorDialog = ({ onClose }: DisableTwoFactorDialogProps) => {
 
           {mode === 'app' && (
             <p className='text-xs text-muted-foreground'>
-              Lost your phone? Choose “Use a recovery code” above and enter one of your saved codes.
+              {t('twoFactor.lostPhone')}
             </p>
           )}
 
           {errors.form && <p className='text-xs text-destructive'>{errors.form}</p>}
 
           <Button type='submit' variant='destructive' className='w-full' disabled={disable.isPending || locked}>
-            {disable.isPending ? <ModernSpinner size='sm' color='primary-foreground' /> : 'Turn off'}
+            {disable.isPending ? <ModernSpinner size='sm' color='primary-foreground' /> : t('twoFactor.turnOff')}
           </Button>
         </form>
       </DialogContent>

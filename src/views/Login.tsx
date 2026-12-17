@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -20,6 +21,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import ModernSpinner from '@/components/ModernSpinner';
 
 const Login = () => {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -41,10 +43,10 @@ const Login = () => {
 
   const validate = () => {
     const errs: typeof errors = {};
-    if (!email) errs.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = 'Invalid email format';
-    if (!password) errs.password = 'Password is required';
-    else if (password.length < 6) errs.password = 'Password must be at least 6 characters';
+    if (!email) errs.email = t('auth.emailRequired');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.email = t('auth.emailInvalid');
+    if (!password) errs.password = t('auth.passwordRequired');
+    else if (password.length < 6) errs.password = t('auth.passwordMin6');
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -98,11 +100,11 @@ const Login = () => {
       completeSignIn(result.mustChangePassword);
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.message || 'Unable to sign in with those credentials.');
+        setFormError(error.message || t('auth.signInFailed'));
       } else if (error instanceof Error) {
         setFormError(error.message);
       } else {
-        setFormError('Unable to sign in with those credentials.');
+        setFormError(t('auth.signInFailed'));
       }
     } finally {
       setLoading(false);
@@ -165,7 +167,7 @@ const Login = () => {
             transition={{ type: 'spring', stiffness: 200, delay: 0.2 }}
           >
             <div className='relative'>
-              <Image src={servixLogo} alt='Client Portal' className='h-14 w-14' priority />
+              <Image src={servixLogo} alt={t('auth.portal')} className='h-14 w-14' priority />
               <motion.div
                 className='absolute -end-1 -top-1'
                 animate={{ rotate: [0, 20, -20, 0], scale: [1, 1.2, 1] }}
@@ -174,8 +176,8 @@ const Login = () => {
                 <Sparkles className='h-5 w-5 text-accent' />
               </motion.div>
             </div>
-            <h1 className='font-display text-2xl font-bold'>Client Portal</h1>
-            <p className='text-sm text-muted-foreground'>Sign in to access your account</p>
+            <h1 className='font-display text-2xl font-bold'>{t('auth.portal')}</h1>
+            <p className='text-sm text-muted-foreground'>{t('auth.subtitle')}</p>
           </motion.div>
 
           {challenge ? (
@@ -191,7 +193,7 @@ const Login = () => {
           ) : (
             <form onSubmit={handleSubmit} className='space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='email'>Email</Label>
+                <Label htmlFor='email'>{t('auth.email')}</Label>
                 <Input
                   id='email'
                   type='email'
@@ -204,7 +206,7 @@ const Login = () => {
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='password'>Password</Label>
+                <Label htmlFor='password'>{t('auth.password')}</Label>
                 <div className='relative'>
                   <Input
                     id='password'
@@ -217,6 +219,7 @@ const Login = () => {
                   <button
                     type='button'
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     className='absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -227,7 +230,7 @@ const Login = () => {
 
               <div className='flex justify-end'>
                 <Link href='/forgot-password' className='text-sm text-primary hover:underline'>
-                  Forgot password?
+                  {t('auth.forgot')}
                 </Link>
               </div>
 
@@ -242,7 +245,7 @@ const Login = () => {
                     <ModernSpinner size='md' color='primary-foreground' />
                   ) : (
                     <>
-                      <LogIn size={18} /> Sign In
+                      <LogIn size={18} /> {t('auth.signIn')}
                     </>
                   )}
                 </Button>

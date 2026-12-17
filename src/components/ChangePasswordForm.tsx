@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,10 +21,11 @@ interface ChangePasswordFormProps {
 
 const ChangePasswordForm = ({
   idPrefix,
-  submitLabel = 'Update Password',
+  submitLabel,
   fullWidthSubmit = false,
   onSuccess,
 }: ChangePasswordFormProps) => {
+  const t = useT();
   const { changePassword } = useAuth();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -40,27 +42,27 @@ const ChangePasswordForm = ({
     const nextErrors: typeof errors = {};
 
     if (!currentPassword) {
-      nextErrors.currentPassword = 'Current password is required';
+      nextErrors.currentPassword = t('password.currentRequired');
     }
 
     if (!newPassword) {
-      nextErrors.newPassword = 'New password is required';
+      nextErrors.newPassword = t('password.newRequired');
     } else if (newPassword.length < 10) {
-      nextErrors.newPassword = 'Password must be at least 10 characters';
+      nextErrors.newPassword = t('password.min10');
     } else if (!/[A-Z]/.test(newPassword)) {
-      nextErrors.newPassword = 'Password must include at least one uppercase letter';
+      nextErrors.newPassword = t('password.upper');
     } else if (!/\d/.test(newPassword)) {
-      nextErrors.newPassword = 'Password must include at least one digit';
+      nextErrors.newPassword = t('password.digit');
     }
 
     if (!confirmPassword) {
-      nextErrors.confirmPassword = 'Please confirm your new password';
+      nextErrors.confirmPassword = t('password.confirmRequired');
     } else if (newPassword !== confirmPassword) {
-      nextErrors.confirmPassword = 'Passwords do not match';
+      nextErrors.confirmPassword = t('password.mismatch');
     }
 
     if (currentPassword && newPassword && currentPassword === newPassword) {
-      nextErrors.newPassword = 'New password must be different from current password';
+      nextErrors.newPassword = t('password.different');
     }
 
     setErrors(nextErrors);
@@ -85,14 +87,14 @@ const ChangePasswordForm = ({
       if (error instanceof ApiError) {
         setErrors((previous) => ({
           ...previous,
-          form: error.message || 'Unable to update password. Please try again.',
+          form: error.message || t('password.updateFailed'),
         }));
       } else if (error instanceof Error) {
         setErrors((previous) => ({ ...previous, form: error.message }));
       } else {
         setErrors((previous) => ({
           ...previous,
-          form: 'Unable to update password. Please try again.',
+          form: t('password.updateFailed'),
         }));
       }
     } finally {
@@ -103,7 +105,7 @@ const ChangePasswordForm = ({
   return (
     <form onSubmit={handleSubmit} className='space-y-4'>
       <div className='space-y-2'>
-        <Label htmlFor={`${idPrefix}-current-password`}>Current Password</Label>
+        <Label htmlFor={`${idPrefix}-current-password`}>{t('password.current')}</Label>
         <Input
           id={`${idPrefix}-current-password`}
           type='password'
@@ -118,7 +120,7 @@ const ChangePasswordForm = ({
       </div>
 
       <div className='space-y-2'>
-        <Label htmlFor={`${idPrefix}-new-password`}>New Password</Label>
+        <Label htmlFor={`${idPrefix}-new-password`}>{t('password.new')}</Label>
         <Input
           id={`${idPrefix}-new-password`}
           type='password'
@@ -131,7 +133,7 @@ const ChangePasswordForm = ({
       </div>
 
       <div className='space-y-2'>
-        <Label htmlFor={`${idPrefix}-confirm-password`}>Confirm New Password</Label>
+        <Label htmlFor={`${idPrefix}-confirm-password`}>{t('password.confirm')}</Label>
         <Input
           id={`${idPrefix}-confirm-password`}
           type='password'
@@ -163,7 +165,7 @@ const ChangePasswordForm = ({
           <ModernSpinner size='md' color='primary-foreground' />
         ) : (
           <>
-            <KeyRound size={16} /> {submitLabel}
+            <KeyRound size={16} /> {submitLabel ?? t('password.update')}
           </>
         )}
       </Button>

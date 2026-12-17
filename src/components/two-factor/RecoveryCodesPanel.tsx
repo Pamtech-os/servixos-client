@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useId, useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,6 +14,7 @@ interface RecoveryCodesPanelProps {
 }
 
 const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelProps) => {
+  const t = useT();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const checkboxId = useId();
@@ -21,20 +23,20 @@ const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelP
     try {
       await navigator.clipboard.writeText(codes.join('\n'));
       setCopied(true);
-      toast.success('Recovery codes copied');
+      toast.success(t('twoFactor.codesCopied'));
     } catch {
-      toast.error('Could not copy. Select the codes and copy them manually.');
+      toast.error(t('twoFactor.copyCodesFailed'));
     }
   };
 
   return (
     <div className='space-y-4'>
       <div className='space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
-        <p className='font-medium'>This is the only time you’ll see these codes.</p>
+        <p className='font-medium'>{t('twoFactor.onlyTime')}</p>
         <ul className='list-disc space-y-0.5 ps-4'>
-          <li>Each code works once, in place of the code from your app.</li>
-          <li>Keep them somewhere safe that isn’t your phone, such as a password manager or a printed copy.</li>
-          <li>Running low? Generate a new set any time from this Security page.</li>
+          <li>{t('twoFactor.worksOnce')}</li>
+          <li>{t('twoFactor.keepSafe')}</li>
+          <li>{t('twoFactor.runningLow')}</li>
         </ul>
       </div>
 
@@ -48,15 +50,15 @@ const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelP
 
       <div className='flex gap-2'>
         <Button type='button' variant='outline' className='flex-1' onClick={() => void handleCopy()}>
-          {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
+          {copied ? <Check /> : <Copy />} {copied ? t('twoFactor.copied') : t('twoFactor.copy')}
         </Button>
         <Button
           type='button'
           variant='outline'
           className='flex-1'
-          onClick={() => downloadRecoveryCodes(codes, accountLabel)}
+          onClick={() => downloadRecoveryCodes(codes, t, accountLabel)}
         >
-          <Download /> Download
+          <Download /> {t('twoFactor.download')}
         </Button>
       </div>
 
@@ -68,7 +70,7 @@ const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelP
           onChange={(event) => setSaved(event.target.checked)}
           className='h-4 w-4 rounded border-input accent-primary'
         />
-        I&apos;ve saved these codes
+        {t('twoFactor.savedCodes')}
       </label>
 
       <Button
@@ -77,7 +79,7 @@ const RecoveryCodesPanel = ({ codes, accountLabel, onDone }: RecoveryCodesPanelP
         disabled={!saved}
         onClick={onDone}
       >
-        Done
+        {t('twoFactor.done')}
       </Button>
     </div>
   );

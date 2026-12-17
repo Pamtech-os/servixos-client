@@ -1,3 +1,5 @@
+import type { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
 import { ApiError } from '@/lib/api/client-api';
 
 export type TwoFactorCodeMode = 'app' | 'recovery';
@@ -16,14 +18,17 @@ export const sanitizeCodeInput = (value: string, mode: TwoFactorCodeMode): strin
     ? value.replace(/\D/g, '').slice(0, APP_CODE_LENGTH)
     : value.toUpperCase().replace(/[^A-Z0-9\s-]/g, '').slice(0, RECOVERY_CODE_LENGTH + 2);
 
-/** Returns an error message, or null when the code has the right shape for its mode. */
-export const validateTwoFactorCode = (value: string, mode: TwoFactorCodeMode): string | null => {
+/** Returns an error key, or null when the code has the right shape for its mode. */
+export const validateTwoFactorCode = (
+  value: string,
+  mode: TwoFactorCodeMode
+): TranslationKey | null => {
   if (mode === 'app') {
-    return /^\d{6}$/.test(value) ? null : 'Enter the 6-digit code from your authenticator app';
+    return /^\d{6}$/.test(value) ? null : 'twoFactor.enterAppCode';
   }
   return RECOVERY_CODE_PATTERN.test(compactRecoveryCode(value))
     ? null
-    : 'Enter a 10-character recovery code';
+    : 'twoFactor.enterRecovery';
 };
 
 export const toRequestCode = (value: string, mode: TwoFactorCodeMode): string =>
@@ -99,13 +104,17 @@ export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
   }
 };
 
-export const downloadRecoveryCodes = (codes: string[], accountLabel?: string): void => {
+export const downloadRecoveryCodes = (
+  codes: string[],
+  t: ReturnType<typeof useT>,
+  accountLabel?: string
+): void => {
   const header = [
-    'Servix OS recovery codes',
-    accountLabel ? `Account: ${accountLabel}` : null,
-    `Generated: ${new Date().toISOString()}`,
+    t('twoFactor.fileTitle'),
+    accountLabel ? t('twoFactor.fileAccount', { account: accountLabel }) : null,
+    t('twoFactor.fileGenerated', { date: new Date().toISOString() }),
     '',
-    'Each code can be used once to sign in if you lose access to your authenticator app.',
+    t('twoFactor.fileNote'),
     '',
   ].filter((line): line is string => line !== null);
 
