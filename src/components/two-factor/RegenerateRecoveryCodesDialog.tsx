@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -23,6 +25,7 @@ interface RegenerateRecoveryCodesDialogProps {
 }
 
 const RegenerateRecoveryCodesDialog = ({ onClose }: RegenerateRecoveryCodesDialogProps) => {
+  const t = useT();
   const { auth } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -40,7 +43,7 @@ const RegenerateRecoveryCodesDialog = ({ onClose }: RegenerateRecoveryCodesDialo
 
     const validationError = validateTwoFactorCode(code, 'app');
     if (validationError) {
-      setError(validationError);
+      setError(t(validationError));
       return;
     }
 
@@ -77,11 +80,11 @@ const RegenerateRecoveryCodesDialog = ({ onClose }: RegenerateRecoveryCodesDialo
         }}
       >
         <DialogHeader>
-          <DialogTitle>{showingCodes ? 'Your new recovery codes' : 'Get new recovery codes'}</DialogTitle>
+          <DialogTitle>{showingCodes ? t('twoFactor.newCodesTitle') : t('twoFactor.getNewTitle')}</DialogTitle>
           <DialogDescription>
             {showingCodes
-              ? 'Your previous recovery codes no longer work.'
-              : 'You’ll get a fresh set of 10 codes. Your current codes, used or not, stop working straight away.'}
+              ? t('twoFactor.oldCodesDead')
+              : t('twoFactor.freshSet')}
           </DialogDescription>
         </DialogHeader>
 
@@ -90,16 +93,16 @@ const RegenerateRecoveryCodesDialog = ({ onClose }: RegenerateRecoveryCodesDialo
             codes={recoveryCodes}
             accountLabel={auth.userEmail}
             onDone={() => {
-              toast.success('New recovery codes saved');
+              toast.success(t('twoFactor.newCodesSaved'));
               onClose();
             }}
           />
         ) : (
           <form onSubmit={handleSubmit} className='space-y-4'>
             <p className='text-sm text-muted-foreground'>
-              Open your authenticator app, find{' '}
-              <span className='font-medium text-foreground'>Servix OS</span>, and enter the 6-digit
-              code it shows.
+              {rich(t('twoFactor.openFind'), {
+                name: <span className='font-medium text-foreground'>Servix OS</span>,
+              })}
             </p>
             <TwoFactorCodeField
               ref={codeInputRef}
@@ -122,7 +125,7 @@ const RegenerateRecoveryCodesDialog = ({ onClose }: RegenerateRecoveryCodesDialo
               {regenerate.isPending ? (
                 <ModernSpinner size='sm' color='primary-foreground' />
               ) : (
-                'Generate new codes'
+                t('twoFactor.generate')
               )}
             </Button>
           </form>

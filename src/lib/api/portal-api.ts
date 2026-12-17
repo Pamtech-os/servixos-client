@@ -1,3 +1,5 @@
+import { isLanguage, type Language } from '@/i18n/languages';
+import { currentLanguage } from '@/i18n/I18nProvider';
 import {
   clientAuthApi,
   clientPortalApi,
@@ -255,8 +257,7 @@ const mapConversation = (conversation: ClientConversation): PortalConversation =
     supportEmail: conversation.serviceProvider.supportEmail ?? '',
     avatarInitials: conversation.serviceProvider.avatarInitials,
     lastMessageContent: conversation.lastMessageContent,
-    lastMessageAt:
-      lastMessageAt && !Number.isNaN(lastMessageAt.getTime()) ? lastMessageAt : null,
+    lastMessageAt: lastMessageAt && !Number.isNaN(lastMessageAt.getTime()) ? lastMessageAt : null,
     clientUnreadCount: conversation.clientUnreadCount,
   };
 };
@@ -344,9 +345,9 @@ export const getPortalContract = async (contractId: string): Promise<PortalContr
 /** "NGN 450,000.00", in the business's own currency. */
 export const formatContractAmount = (amount: number, currency: string): string => {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat(currentLanguage(), { style: 'currency', currency }).format(amount);
   } catch {
-    return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    return `${currency} ${amount.toLocaleString(currentLanguage(), { minimumFractionDigits: 2 })}`;
   }
 };
 
@@ -432,6 +433,7 @@ export interface PortalProfile {
   /** Localised date and time, or null when the client has never signed in. */
   lastLoginAt: string | null;
   serviceProvider: { id: string; businessName: string };
+  language: Language | null;
 }
 
 const toDateTimeLabel = (value: string | null | undefined): string | null => {
@@ -439,7 +441,7 @@ const toDateTimeLabel = (value: string | null | undefined): string | null => {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? null
-    : parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    : parsed.toLocaleString(currentLanguage(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 const mapProfile = (profile: ClientProfileDetails): PortalProfile => {
@@ -460,8 +462,13 @@ const mapProfile = (profile: ClientProfileDetails): PortalProfile => {
       id: profile.serviceProvider?.id ?? '',
       businessName: profile.serviceProvider?.businessName ?? '',
     },
+    language: isLanguage(profile.language) ? profile.language : null,
   };
 };
+
+/** Saves the client's own language. */
+export const updatePortalLanguage = (language: Language) =>
+  clientPortalApi.updateLanguage(language);
 
 export const getPortalProfile = async (): Promise<PortalProfile> =>
   mapProfile(await clientPortalApi.getProfile());

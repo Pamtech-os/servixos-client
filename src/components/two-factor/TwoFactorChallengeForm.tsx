@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useCallback, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ChevronDown, Clock, ShieldCheck } from 'lucide-react';
@@ -15,8 +17,6 @@ import {
   validateTwoFactorCode,
   type TwoFactorCodeMode,
 } from '@/lib/two-factor';
-
-const EXPIRED_MESSAGE = 'This sign-in attempt has expired; sign in again';
 
 export type ActiveTwoFactorChallenge = ClientTwoFactorChallenge & {
   /** Epoch ms after which the challenge can no longer be used. */
@@ -37,6 +37,7 @@ const TwoFactorChallengeForm = ({
   onExpired,
   onBack,
 }: TwoFactorChallengeFormProps) => {
+  const t = useT();
   const { verifyTwoFactor } = useAuth();
   const [mode, setMode] = useState<TwoFactorCodeMode>('app');
   const [code, setCode] = useState('');
@@ -47,7 +48,7 @@ const TwoFactorChallengeForm = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const allowRecovery = challenge.methods.includes('recovery_code');
 
-  const handleExpire = useCallback(() => onExpired(EXPIRED_MESSAGE), [onExpired]);
+  const handleExpire = useCallback(() => onExpired(t('twoFactor.expired')), [onExpired, t]);
   const secondsLeft = useCountdown(challenge.expiresAt, handleExpire);
 
   const switchMode = (nextMode: TwoFactorCodeMode) => {
@@ -63,7 +64,7 @@ const TwoFactorChallengeForm = ({
 
     const validationError = validateTwoFactorCode(code, mode);
     if (validationError) {
-      setError(validationError);
+      setError(t(validationError));
       return;
     }
 
@@ -74,7 +75,7 @@ const TwoFactorChallengeForm = ({
       const result = await verifyTwoFactor(challenge.challengeToken, toRequestCode(code, mode));
       onSuccess(result);
     } catch (err) {
-      const info = classifyTwoFactorError(err);
+      const info = classifyTwoFactorError(err, t);
 
       switch (info.kind) {
         case 'challenge_expired':
@@ -101,16 +102,14 @@ const TwoFactorChallengeForm = ({
         <div className='flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary'>
           <ShieldCheck className='h-5 w-5' />
         </div>
-        <h2 className='font-display text-lg font-semibold'>Verify it’s you</h2>
+        <h2 className='font-display text-lg font-semibold'>{t('twoFactor.verifyTitle')}</h2>
         <p className='text-sm text-muted-foreground'>
           {mode === 'app' ? (
-            <>
-              Your account has two-factor authentication on. Open your authenticator app, find{' '}
-              <span className='font-medium text-foreground'>Servix OS</span>, and enter the 6-digit
-              code it shows.
-            </>
+            rich(t('twoFactor.appPrompt'), {
+              app: <span className='font-medium text-foreground'>Servix OS</span>,
+            })
           ) : (
-            'Enter one of the 10-character recovery codes you saved when you turned on two-factor authentication. Each code works once.'
+            t('twoFactor.recoveryPrompt')
           )}
         </p>
       </div>
@@ -137,14 +136,15 @@ const TwoFactorChallengeForm = ({
           size='lg'
           disabled={loading || locked}
         >
-          {loading ? <ModernSpinner size='md' color='primary-foreground' /> : 'Verify and sign in'}
+          {loading ? <ModernSpinner size='md' color='primary-foreground' /> : t('twoFactor.verifySignIn')}
         </Button>
       </motion.div>
 
       <p className='flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
         <Clock className='h-3.5 w-3.5' />
-        Sign-in expires in{' '}
-        <span className='font-medium tabular-nums'>{formatCountdown(secondsLeft)}</span>
+        {rich(t('twoFactor.signInExpires'), {
+          time: <span className='font-medium tabular-nums'>{formatCountdown(secondsLeft)}</span>,
+        })}
       </p>
 
       <div className='rounded-lg border border-border'>
@@ -154,7 +154,7 @@ const TwoFactorChallengeForm = ({
           aria-expanded={helpOpen}
           className='flex w-full items-center justify-between px-3 py-2.5 text-sm font-medium'
         >
-          Having trouble?
+          {t('twoFactor.trouble')}
           <ChevronDown
             className={`h-4 w-4 text-muted-foreground transition-transform ${helpOpen ? 'rotate-180' : ''}`}
           />
@@ -166,33 +166,54 @@ const TwoFactorChallengeForm = ({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className='list-disc space-y-1.5 overflow-hidden px-3 pb-3 pl-7 text-xs text-muted-foreground'
+              className='list-disc space-y-1.5 overflow-hidden px-3 pb-3 ps-7 text-xs text-muted-foreground'
             >
               <li>
-                <span className='font-medium text-foreground'>Code not accepted?</span> Codes change
-                every 30 seconds and each works once. Wait for a new one, then try again.
+                {rich(t('twoFactor.notAccepted'), {
+                  lead: (
+                    <span className='font-medium text-foreground'>
+                      {t('twoFactor.notAcceptedLead')}
+                    </span>
+                  ),
+                })}
               </li>
               <li>
-                <span className='font-medium text-foreground'>Still wrong?</span> Make sure your
-                phone’s date and time are set automatically.
+                {rich(t('twoFactor.stillWrong'), {
+                  lead: (
+                    <span className='font-medium text-foreground'>
+                      {t('twoFactor.stillWrongLead')}
+                    </span>
+                  ),
+                })}
               </li>
               {allowRecovery && (
                 <li>
-                  <span className='font-medium text-foreground'>No access to your phone?</span>{' '}
-                  <button
-                    type='button'
-                    onClick={() => switchMode('recovery')}
-                    className='text-primary hover:underline'
-                  >
-                    Use a recovery code
-                  </button>{' '}
-                  instead.
+                  {rich(t('twoFactor.noPhone'), {
+                    lead: (
+                      <span className='font-medium text-foreground'>
+                        {t('twoFactor.noPhoneLead')}
+                      </span>
+                    ),
+                    link: (
+                      <button
+                        type='button'
+                        onClick={() => switchMode('recovery')}
+                        className='text-primary hover:underline'
+                      >
+                        {t('twoFactor.useRecovery')}
+                      </button>
+                    ),
+                  })}
                 </li>
               )}
               <li>
-                <span className='font-medium text-foreground'>Lost your phone and your recovery codes?</span>{' '}
-                Contact your service provider. They can ask support to reset two-factor
-                authentication after confirming who you are.
+                {rich(t('twoFactor.lostAll'), {
+                  lead: (
+                    <span className='font-medium text-foreground'>
+                      {t('twoFactor.lostAllLead')}
+                    </span>
+                  ),
+                })}
               </li>
             </motion.ul>
           )}
@@ -204,7 +225,7 @@ const TwoFactorChallengeForm = ({
         onClick={onBack}
         className='mx-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground'
       >
-        <ArrowLeft size={14} /> Back to sign in
+        <ArrowLeft size={14} /> {t('twoFactor.backToSignIn')}
       </button>
     </form>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { motion } from 'framer-motion';
 import { Building2, Mail, Phone } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,6 +8,7 @@ import ModernSpinner from '@/components/ModernSpinner';
 import { useServiceProvidersQuery } from '@/lib/server-state/hooks';
 
 const PortalContacts = () => {
+  const t = useT();
   const { data: providers, isPending } = useServiceProvidersQuery();
   const providerRows = providers ?? [];
   const isInitialLoading = isPending && !providers;
@@ -18,8 +20,8 @@ const PortalContacts = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-xl font-bold sm:text-2xl'>Contacts</h1>
-        <p className='text-sm text-muted-foreground sm:text-base'>Your service providers</p>
+        <h1 className='text-xl font-bold sm:text-2xl'>{t('contacts.title')}</h1>
+        <p className='text-sm text-muted-foreground sm:text-base'>{t('contacts.subtitle')}</p>
       </motion.div>
 
       {isInitialLoading ? (
@@ -27,14 +29,14 @@ const PortalContacts = () => {
           <CardContent className='p-10'>
             <div className='flex items-center justify-center gap-2 text-muted-foreground'>
               <ModernSpinner size='sm' color='primary' />
-              <p className='text-sm'>Loading contacts...</p>
+              <p className='text-sm'>{t('contacts.loading')}</p>
             </div>
           </CardContent>
         </Card>
       ) : providerRows.length === 0 ? (
         <Card className='border border-dashed border-border'>
           <CardContent className='p-10 text-center'>
-            <p className='text-sm text-muted-foreground'>No contact details available yet.</p>
+            <p className='text-sm text-muted-foreground'>{t('contacts.empty')}</p>
           </CardContent>
         </Card>
       ) : (

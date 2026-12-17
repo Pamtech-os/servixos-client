@@ -1,6 +1,7 @@
 'use client';
 
-import { memo } from 'react';
+import { useI18n } from '@/i18n/I18nProvider';
+import { memo, useMemo } from 'react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,8 @@ interface PhoneInputProps {
 }
 
 const PhoneInput = ({ id, value, onChange, invalid, disabled, describedBy }: PhoneInputProps) => {
+  const { t, language } = useI18n();
+  const regionNames = useMemo(() => new Intl.DisplayNames([language], { type: 'region' }), [language]);
   const countries = getPhoneCountries();
   const selected = countries.find((country) => country.iso === value.country);
 
@@ -27,7 +30,7 @@ const PhoneInput = ({ id, value, onChange, invalid, disabled, describedBy }: Pho
         disabled={disabled}
       >
         <SelectTrigger
-          aria-label='Country code'
+          aria-label={t('phone.countryCode')}
           className={cn('w-[7.5rem] shrink-0', invalid && 'border-destructive')}
         >
           <SelectValue>
@@ -37,9 +40,9 @@ const PhoneInput = ({ id, value, onChange, invalid, disabled, describedBy }: Pho
         <SelectContent className='max-h-72'>
           {countries.map((country) => (
             <SelectItem key={country.iso} value={country.iso}>
-              <span className='mr-2'>{country.flag}</span>
-              {country.name}
-              <span className='ml-1.5 text-muted-foreground'>+{country.dialCode}</span>
+              <span className='me-2'>{country.flag}</span>
+              {regionNames.of(country.iso) ?? country.name}
+              <span className='ms-1.5 text-muted-foreground'>+{country.dialCode}</span>
             </SelectItem>
           ))}
         </SelectContent>
@@ -49,7 +52,7 @@ const PhoneInput = ({ id, value, onChange, invalid, disabled, describedBy }: Pho
         type='tel'
         inputMode='tel'
         autoComplete='tel-national'
-        placeholder='Phone number'
+        placeholder={t('phone.number')}
         value={value.national}
         onChange={(event) =>
           onChange({ ...value, national: event.target.value.replace(/[^\d\s()-]/g, '') })

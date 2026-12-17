@@ -1,3 +1,5 @@
+import type { TranslationKey } from '@/i18n/translate';
+
 // ISO 3166-1 alpha-2 → ITU calling code, for every region with its own dialling plan.
 const DIAL_CODES_RAW =
   'AF93 AX358 AL355 DZ213 AS1 AD376 AO244 AI1 AG1 AR54 AM374 AW297 AU61 AT43 AZ994 BS1 BH973 ' +
@@ -123,12 +125,12 @@ export const composePhone = ({ country, national }: PhoneParts): string | null =
 };
 
 /** Shape check only; the server does the authoritative per-country validation. */
-export const validatePhone = (parts: PhoneParts): string | null => {
+export const validatePhone = (parts: PhoneParts): TranslationKey | null => {
   const digits = toNationalDigits(parts.country, parts.national);
   if (!digits) return null;
 
   const total = getDialCode(parts.country).length + digits.length;
   return digits.length >= MIN_NATIONAL_DIGITS && total <= MAX_E164_DIGITS
     ? null
-    : 'Phone must be a valid international phone number';
+    : 'profileForm.phoneInvalid';
 };

@@ -1,3 +1,5 @@
+import type { useT } from '@/i18n/I18nProvider';
+import type { TranslationKey } from '@/i18n/translate';
 import { ApiError } from '@/lib/api/client-api';
 
 export type TwoFactorCodeMode = 'app' | 'recovery';
@@ -16,14 +18,17 @@ export const sanitizeCodeInput = (value: string, mode: TwoFactorCodeMode): strin
     ? value.replace(/\D/g, '').slice(0, APP_CODE_LENGTH)
     : value.toUpperCase().replace(/[^A-Z0-9\s-]/g, '').slice(0, RECOVERY_CODE_LENGTH + 2);
 
-/** Returns an error message, or null when the code has the right shape for its mode. */
-export const validateTwoFactorCode = (value: string, mode: TwoFactorCodeMode): string | null => {
+/** Returns an error key, or null when the code has the right shape for its mode. */
+export const validateTwoFactorCode = (
+  value: string,
+  mode: TwoFactorCodeMode
+): TranslationKey | null => {
   if (mode === 'app') {
-    return /^\d{6}$/.test(value) ? null : 'Enter the 6-digit code from your authenticator app';
+    return /^\d{6}$/.test(value) ? null : 'twoFactor.enterAppCode';
   }
   return RECOVERY_CODE_PATTERN.test(compactRecoveryCode(value))
     ? null
-    : 'Enter a 10-character recovery code';
+    : 'twoFactor.enterRecovery';
 };
 
 export const toRequestCode = (value: string, mode: TwoFactorCodeMode): string =>
@@ -40,8 +45,6 @@ const MESSAGES = {
   accountNotFound: 'Account not found',
   lockedPrefix: 'Too many incorrect codes',
 } as const;
-
-const GENERIC_RATE_LIMIT = 'Too many requests. Please try again in a minute.';
 
 export type TwoFactorErrorKind =
   /** Wrong code on sign-in verify: clear input and retry with the same challenge. */
@@ -62,48 +65,57 @@ export interface TwoFactorErrorInfo {
   message: string;
 }
 
-const fallbackMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
+const fallbackMessage = (error: unknown, t: ReturnType<typeof useT>): string =>
+  error instanceof Error && error.message ? error.message : t('misc.genericError');
 
-export const classifyTwoFactorError = (error: unknown): TwoFactorErrorInfo => {
-  if (!(error instanceof ApiError)) return { kind: 'unknown', message: fallbackMessage(error) };
+export const classifyTwoFactorError = (
+  error: unknown,
+  t: ReturnType<typeof useT>
+): TwoFactorErrorInfo => {
+  if (!(error instanceof ApiError)) return { kind: 'unknown', message: fallbackMessage(error, t) };
 
   const { statusCode, message } = error;
+  // Branch on the English text; show `message`, which is in the client's language
+  const english = error.englishMessage;
 
   switch (statusCode) {
     case 401:
       // Verify route only: anything other than a wrong code means the challenge is unusable.
-      return message === MESSAGES.invalidCode
+      return english === MESSAGES.invalidCode
         ? { kind: 'invalid_code', message }
         : { kind: 'challenge_expired', message };
     case 429:
-      return message.startsWith(MESSAGES.lockedPrefix)
+      return english.startsWith(MESSAGES.lockedPrefix)
         ? { kind: 'locked', message }
-        : { kind: 'rate_limited', message: GENERIC_RATE_LIMIT };
+        : { kind: 'rate_limited', message: t('misc.rateLimited') };
     case 404:
       return { kind: 'account_not_found', message: message || MESSAGES.accountNotFound };
     case 409:
       return { kind: 'refresh_status', message };
     case 400:
-      if (message === MESSAGES.incorrectPassword) return { kind: 'incorrect_password', message };
-      if (message === MESSAGES.invalidCode || message === MESSAGES.codeShape) {
+      if (english === MESSAGES.incorrectPassword) return { kind: 'incorrect_password', message };
+      if (english === MESSAGES.invalidCode || english === MESSAGES.codeShape) {
         return { kind: 'invalid_code', message };
       }
-      if (message === MESSAGES.noSetup) return { kind: 'restart_setup', message };
-      if (message === MESSAGES.notEnabled) return { kind: 'refresh_status', message };
-      return { kind: 'unknown', message: fallbackMessage(error) };
+      if (english === MESSAGES.noSetup) return { kind: 'restart_setup', message };
+      if (english === MESSAGES.notEnabled) return { kind: 'refresh_status', message };
+      return { kind: 'unknown', message: fallbackMessage(error, t) };
     default:
-      return { kind: 'unknown', message: fallbackMessage(error) };
+      return { kind: 'unknown', message: fallbackMessage(error, t) };
   }
 };
 
-export const downloadRecoveryCodes = (codes: string[], accountLabel?: string): void => {
+export const downloadRecoveryCodes = (
+  codes: string[],
+  t: ReturnType<typeof useT>,
+  accountLabel?: string
+): void => {
   const header = [
-    'Servix OS recovery codes',
-    accountLabel ? `Account: ${accountLabel}` : null,
-    `Generated: ${new Date().toISOString()}`,
+    t('twoFactor.fileTitle'),
+    accountLabel ? t('twoFactor.fileAccount', { account: accountLabel }) : null,
+    t('twoFactor.fileGenerated', { date: new Date().toISOString() }),
     '',
-    'Each code can be used once to sign in if you lose access to your authenticator app.',
+    t('twoFactor.fileNote'),
     '',
   ].filter((line): line is string => line !== null);
 

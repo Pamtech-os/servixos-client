@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -108,7 +108,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Space Grotesk', 'Noto Sans Arabic', sans-serif;
   }
 }
 
@@ -158,4 +158,21 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+/* Right-to-left: directional icons point the other way (lucide tags each svg) */
+[dir='rtl'] svg:is(
+    .lucide-chevron-right,
+    .lucide-chevron-left,
+    .lucide-chevrons-right,
+    .lucide-chevrons-left,
+    .lucide-arrow-right,
+    .lucide-arrow-left,
+    .lucide-arrow-up-right,
+    .lucide-move-right,
+    .lucide-send,
+    .lucide-log-out,
+    .lucide-log-in
+  ) {
+  transform: scaleX(-1);
 }

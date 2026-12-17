@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { forwardRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,11 +26,12 @@ interface TwoFactorCodeFieldProps {
 
 const TwoFactorCodeField = forwardRef<HTMLInputElement, TwoFactorCodeFieldProps>(
   ({ id, value, onChange, mode, onModeChange, error, disabled, autoFocus, label }, ref) => {
+    const t = useT();
     const isApp = mode === 'app';
 
     return (
       <div className='space-y-2'>
-        <Label htmlFor={id}>{label ?? (isApp ? 'Authentication code' : 'Recovery code')}</Label>
+        <Label htmlFor={id}>{label ?? (isApp ? t('twoFactor.authCode') : t('twoFactor.recoveryCode'))}</Label>
         <Input
           ref={ref}
           id={id}
@@ -61,7 +63,7 @@ const TwoFactorCodeField = forwardRef<HTMLInputElement, TwoFactorCodeFieldProps>
             onClick={() => onModeChange(isApp ? 'recovery' : 'app')}
             className='text-xs text-primary hover:underline disabled:pointer-events-none disabled:opacity-50'
           >
-            {isApp ? 'Use a recovery code' : 'Use your authenticator app'}
+            {isApp ? t('twoFactor.useRecovery') : t('twoFactor.useApp')}
           </button>
         )}
       </div>

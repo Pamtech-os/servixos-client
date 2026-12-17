@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/i18n/I18nProvider';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,16 +35,14 @@ import { useIsMobile } from '@/hooks/useMobile';
 const TABLET_BREAKPOINT = 1024;
 const TYPING_STOP_DELAY_MS = 1200;
 
-const formatTimestamp = (date: Date) => {
-  const now = Date.now();
-  const diff = now - date.getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
+const formatTimestamp = (date: Date, language: string, justNow: string) => {
+  const mins = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return justNow;
+  const relative = new Intl.RelativeTimeFormat(language, { numeric: 'always', style: 'narrow' });
+  if (mins < 60) return relative.format(-mins, 'minute');
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  if (hours < 24) return relative.format(-hours, 'hour');
+  return relative.format(-Math.floor(hours / 24), 'day');
 };
 
 const parseDate = (value: string | undefined): Date | null => {
@@ -67,6 +66,7 @@ const appendMessage = (messages: PortalMessage[], next: PortalMessage): PortalMe
 };
 
 const PortalMessages = () => {
+  const { t, language } = useI18n();
   const queryClient = useQueryClient();
   const { auth } = useAuth();
   const { data: conversations, isPending: isConversationsPending } = usePortalConversationsQuery();
@@ -106,7 +106,8 @@ const PortalMessages = () => {
     [messageRows, resolvedActiveProvider]
   );
   const activeConversation =
-    conversationRows.find((conversation) => conversation.providerId === resolvedActiveProvider) ?? null;
+    conversationRows.find((conversation) => conversation.providerId === resolvedActiveProvider) ??
+    null;
 
   const updateConversationPreview = useCallback(
     (
@@ -210,7 +211,7 @@ const PortalMessages = () => {
       const newMessage: PortalMessage = {
         id: payload.id,
         sender: payload.sender,
-        senderName: payload.senderName || (payload.sender === 'client' ? 'You' : 'Support'),
+        senderName: payload.senderName,
         content: payload.content ?? '',
         timestamp,
         providerId,
@@ -226,7 +227,9 @@ const PortalMessages = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.messages }).catch(() => undefined);
 
       const shouldMarkRead =
-        payload.sender === 'business' && providerId === activeProviderRef.current && document.hasFocus();
+        payload.sender === 'business' &&
+        providerId === activeProviderRef.current &&
+        document.hasFocus();
       const nextUnreadCount = shouldMarkRead ? 0 : undefined;
 
       updateConversationPreview(providerId, {
@@ -454,7 +457,7 @@ const PortalMessages = () => {
 
     const socket = getClientMessagesSocket();
     if (!socket?.connected) {
-      toast.error('Messaging is reconnecting. Please try again in a moment.');
+      toast.error(t('messages.reconnecting'));
       return;
     }
 
@@ -495,8 +498,8 @@ const PortalMessages = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-xl font-bold sm:text-2xl'>Messages</h1>
-        <p className='text-sm text-muted-foreground sm:text-base'>Chat with your service providers</p>
+        <h1 className='text-xl font-bold sm:text-2xl'>{t('messages.title')}</h1>
+        <p className='text-sm text-muted-foreground sm:text-base'>{t('messages.subtitle')}</p>
       </motion.div>
 
       <div className='flex flex-1 gap-4 overflow-hidden'>
@@ -511,23 +514,25 @@ const PortalMessages = () => {
               } flex flex-col`}
             >
               <div className='border-b border-border p-3'>
-                <h2 className='text-sm font-semibold text-muted-foreground'>Conversations</h2>
+                <h2 className='text-sm font-semibold text-muted-foreground'>
+                  {t('messages.conversations')}
+                </h2>
               </div>
               <div className='flex-1 overflow-y-auto'>
                 {isLoadingConversations ? (
                   <div className='flex h-full min-h-52 items-center justify-center p-6 text-center'>
                     <div className='flex items-center gap-2 text-muted-foreground'>
                       <ModernSpinner size='sm' color='primary' />
-                      <p className='text-sm'>Loading conversations...</p>
+                      <p className='text-sm'>{t('messages.loadingConversations')}</p>
                     </div>
                   </div>
                 ) : conversationRows.length === 0 ? (
                   <div className='flex h-full min-h-52 items-center justify-center p-6 text-center'>
-                    <p className='text-sm text-muted-foreground'>No conversations yet.</p>
+                    <p className='text-sm text-muted-foreground'>{t('messages.noConversations')}</p>
                   </div>
                 ) : (
                   conversationRows.map((conversation, i) => {
-                        const isActive = resolvedActiveProvider === conversation.providerId;
+                    const isActive = resolvedActiveProvider === conversation.providerId;
                     return (
                       <motion.button
                         key={conversation.id}
@@ -538,19 +543,22 @@ const PortalMessages = () => {
                           setActiveProvider(conversation.providerId);
                           setIsProviderTyping(false);
                         }}
-                        className={`w-full border-b border-border/50 p-3.5 text-left transition-colors hover:bg-muted/50 flex items-center gap-3 ${
-                          isActive ? 'border-l-2 border-l-primary bg-primary/5' : ''
+                        className={`w-full border-b border-border/50 p-3.5 text-start transition-colors hover:bg-muted/50 flex items-center gap-3 ${
+                          isActive ? 'border-s-2 border-s-primary bg-primary/5' : ''
                         }`}
                       >
                         <div className='relative shrink-0'>
                           <Avatar className='h-10 w-10'>
                             <AvatarFallback className='bg-primary/10 text-xs font-medium text-primary'>
-                              {conversation.avatarInitials || getInitials(conversation.businessName)}
+                              {conversation.avatarInitials ||
+                                getInitials(conversation.businessName)}
                             </AvatarFallback>
                           </Avatar>
                           <span
-                            className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
-                              onlineProviders.has(conversation.providerId) ? 'bg-green-500' : 'bg-gray-400'
+                            className={`absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
+                              onlineProviders.has(conversation.providerId)
+                                ? 'bg-green-500'
+                                : 'bg-gray-400'
                             }`}
                           />
                         </div>
@@ -567,7 +575,11 @@ const PortalMessages = () => {
                               )}
                               {conversation.lastMessageAt && (
                                 <span className='shrink-0 text-[10px] text-muted-foreground'>
-                                  {formatTimestamp(conversation.lastMessageAt)}
+                                  {formatTimestamp(
+                                    conversation.lastMessageAt,
+                                    language,
+                                    t('messages.justNow')
+                                  )}
                                 </span>
                               )}
                             </div>
@@ -606,14 +618,16 @@ const PortalMessages = () => {
                       setIsProviderTyping(false);
                     }}
                     className='shrink-0'
+                    aria-label={t('messages.back')}
                   >
-                    <ArrowLeft size={18} />
+                    <ArrowLeft size={18} className='rtl:rotate-180' />
                   </Button>
                 )}
                 <Avatar className='h-8 w-8 shrink-0'>
                   <AvatarFallback className='bg-primary/10 text-xs text-primary'>
                     {activeConversation
-                      ? activeConversation.avatarInitials || getInitials(activeConversation.businessName)
+                      ? activeConversation.avatarInitials ||
+                        getInitials(activeConversation.businessName)
                       : '??'}
                   </AvatarFallback>
                 </Avatar>
@@ -631,8 +645,8 @@ const PortalMessages = () => {
                     />
                     <p className='truncate text-[11px] text-muted-foreground'>
                       {activeConversation && onlineProviders.has(activeConversation.providerId)
-                        ? 'Online'
-                        : 'Offline'}
+                        ? t('messages.online')
+                        : t('messages.offline')}
                     </p>
                   </div>
                 </div>
@@ -643,14 +657,12 @@ const PortalMessages = () => {
                   <div className='flex h-full min-h-44 items-center justify-center text-center'>
                     <div className='flex items-center gap-2 text-muted-foreground'>
                       <ModernSpinner size='sm' color='primary' />
-                      <p className='text-sm'>Loading messages...</p>
+                      <p className='text-sm'>{t('messages.loadingMessages')}</p>
                     </div>
                   </div>
                 ) : activeMessages.length === 0 ? (
                   <div className='flex h-full min-h-44 items-center justify-center text-center'>
-                    <p className='text-sm text-muted-foreground'>
-                      No messages in this conversation yet.
-                    </p>
+                    <p className='text-sm text-muted-foreground'>{t('messages.noMessages')}</p>
                   </div>
                 ) : (
                   activeMessages.map((message, i) => {
@@ -674,9 +686,9 @@ const PortalMessages = () => {
                             {isClient
                               ? 'YO'
                               : activeConversation
-                              ? activeConversation.avatarInitials ||
-                                getInitials(activeConversation.businessName)
-                              : '??'}
+                                ? activeConversation.avatarInitials ||
+                                  getInitials(activeConversation.businessName)
+                                : '??'}
                           </AvatarFallback>
                         </Avatar>
                         <div
@@ -684,17 +696,22 @@ const PortalMessages = () => {
                             isClient ? 'items-end text-right' : ''
                           }`}
                         >
-                          <div className={`flex items-center gap-2 ${isClient ? 'justify-end' : ''}`}>
-                            <span className='text-xs font-medium'>{message.senderName}</span>
+                          <div
+                            className={`flex items-center gap-2 ${isClient ? 'justify-end' : ''}`}
+                          >
+                            <span className='text-xs font-medium'>
+                              {message.senderName ||
+                                (isClient ? t('messages.you') : t('messages.support'))}
+                            </span>
                             <span className='text-[10px] text-muted-foreground'>
-                              {formatTimestamp(message.timestamp)}
+                              {formatTimestamp(message.timestamp, language, t('messages.justNow'))}
                             </span>
                           </div>
                           <div
                             className={`inline-block rounded-2xl px-4 py-2.5 text-sm ${
                               isClient
-                                ? 'rounded-br-md bg-primary text-primary-foreground'
-                                : 'rounded-bl-md bg-muted text-foreground'
+                                ? 'rounded-ee-md bg-primary text-primary-foreground'
+                                : 'rounded-es-md bg-muted text-foreground'
                             }`}
                           >
                             {message.content}
@@ -724,9 +741,9 @@ const PortalMessages = () => {
                       </Avatar>
                       <div className='space-y-1'>
                         <span className='text-xs font-medium'>
-                          {activeConversation?.businessName ?? 'Provider'}
+                          {activeConversation?.businessName ?? t('messages.provider')}
                         </span>
-                        <div className='inline-flex items-center gap-1 rounded-2xl rounded-bl-md bg-muted px-4 py-3'>
+                        <div className='inline-flex items-center gap-1 rounded-2xl rounded-es-md bg-muted px-4 py-3'>
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]' />
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]' />
                           <span className='h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60' />
@@ -739,20 +756,26 @@ const PortalMessages = () => {
               </div>
 
               <div className='flex items-center gap-2 border-t border-border p-2.5 sm:p-3'>
-                <Button variant='ghost' size='icon' className='shrink-0 text-muted-foreground'>
+                <Button
+                  variant='ghost'
+                  size='icon'
+                  className='shrink-0 text-muted-foreground'
+                  aria-label={t('messages.attach')}
+                >
                   <Paperclip size={18} />
                 </Button>
                 <Input
                   value={input}
                   onChange={(e) => handleInputChange(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                  placeholder='Type a message...'
+                  placeholder={t('messages.typeMessage')}
                   className='flex-1'
                 />
                 <motion.div whileTap={{ scale: 0.9 }}>
                   <Button
                     onClick={handleSend}
                     size='icon'
+                    aria-label={t('messages.send')}
                     className='gradient-bg shrink-0 text-primary-foreground'
                   >
                     <Send size={16} />
@@ -771,7 +794,7 @@ const PortalMessages = () => {
           >
             <div className='space-y-2 text-center'>
               <MessageSquare className='mx-auto h-10 w-10 text-muted-foreground/40' />
-              <p className='text-sm text-muted-foreground'>Select a conversation to start chatting</p>
+              <p className='text-sm text-muted-foreground'>{t('messages.selectConversation')}</p>
             </div>
           </motion.div>
         )}

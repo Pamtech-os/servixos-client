@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useRef, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -34,6 +35,7 @@ import { toast } from 'sonner';
 import { ScrollText, Pen, Check, AlertTriangle } from 'lucide-react';
 
 const PortalContracts = () => {
+  const t = useT();
   const queryClient = useQueryClient();
   const { data: contracts, isPending } = usePortalContractsQuery();
   const contractRows = contracts ?? [];
@@ -144,10 +146,10 @@ const PortalContracts = () => {
           )
         );
         queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }).catch(() => undefined);
-        toast.success(`Contract "${selectedContract.name}" signed successfully!`);
+        toast.success(t('contracts.signed', { name: selectedContract.name }));
         closeContractDialog();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Unable to sign contract');
+        toast.error(error instanceof Error ? error.message : t('contracts.signFailed'));
       } finally {
         setIsSigning(false);
       }
@@ -161,8 +163,8 @@ const PortalContracts = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-2xl font-bold'>Contracts</h1>
-        <p className='text-muted-foreground'>Review and sign your contracts</p>
+        <h1 className='text-2xl font-bold'>{t('contracts.title')}</h1>
+        <p className='text-muted-foreground'>{t('contracts.subtitle')}</p>
       </motion.div>
 
       <motion.div
@@ -175,10 +177,10 @@ const PortalContracts = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Contract Name</TableHead>
-                  <TableHead>Date Sent</TableHead>
-                  <TableHead className='text-right'>Amount</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('contracts.name')}</TableHead>
+                  <TableHead>{t('contracts.dateSent')}</TableHead>
+                  <TableHead className='text-end'>{t('contracts.amount')}</TableHead>
+                  <TableHead>{t('contracts.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -187,14 +189,14 @@ const PortalContracts = () => {
                     <TableCell colSpan={4} className='py-10'>
                       <div className='flex items-center justify-center gap-2 text-muted-foreground'>
                         <ModernSpinner size='sm' color='primary' />
-                        <span className='text-sm'>Loading contracts...</span>
+                        <span className='text-sm'>{t('contracts.loading')}</span>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : contractRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className='py-10 text-center text-muted-foreground'>
-                      No contracts available yet.
+                      {t('contracts.empty')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -213,7 +215,7 @@ const PortalContracts = () => {
                         </div>
                       </TableCell>
                       <TableCell>{contract.dateSent}</TableCell>
-                      <TableCell className='text-right font-semibold'>
+                      <TableCell className='text-end font-semibold'>
                         {formatContractAmount(contract.amount, contract.currency)}
                       </TableCell>
                       <TableCell>
@@ -223,21 +225,21 @@ const PortalContracts = () => {
                               variant='outline'
                               className='border-emerald-500/20 bg-emerald-500/10 text-emerald-600'
                             >
-                              <Check className='mr-1 h-3 w-3' /> Signed
+                              <Check className='me-1 h-3 w-3' /> {t('contracts.statusSigned')}
                             </Badge>
                           ) : contract.status === 'expired' ? (
                             <Badge
                               variant='outline'
                               className='border-destructive/30 bg-destructive/10 text-destructive'
                             >
-                              Expired
+                              {t('contracts.statusExpired')}
                             </Badge>
                           ) : contract.status === 'cancelled' ? (
                             <Badge
                               variant='outline'
                               className='border-muted-foreground/30 bg-muted text-muted-foreground'
                             >
-                              Cancelled
+                              {t('contracts.statusCancelled')}
                             </Badge>
                           ) : (
                             <div className='flex items-center gap-2'>
@@ -245,7 +247,7 @@ const PortalContracts = () => {
                                 variant='outline'
                                 className='border-amber-500/20 bg-amber-500/10 text-amber-600'
                               >
-                                Awaiting Signature
+                                {t('contracts.awaiting')}
                               </Badge>
                               <Button
                                 size='sm'
@@ -253,7 +255,7 @@ const PortalContracts = () => {
                                 className='gap-1.5 border-primary/30 text-primary hover:bg-primary/10'
                                 onClick={() => openContractDialog(contract.id)}
                               >
-                                <Pen size={12} /> Sign Now
+                                <Pen size={12} /> {t('contracts.signNow')}
                               </Button>
                             </div>
                           )}
@@ -276,7 +278,7 @@ const PortalContracts = () => {
               {selectedContract?.name}
             </DialogTitle>
             <DialogDescription>
-              Review the contract below and append your signature to sign.
+              {t('contracts.reviewBody')}
             </DialogDescription>
           </DialogHeader>
 
@@ -288,7 +290,7 @@ const PortalContracts = () => {
                 </div>
               ) : contractDetail.isError ? (
                 <p className='rounded-lg border border-border bg-muted/30 p-6 text-sm text-muted-foreground'>
-                  We couldn&apos;t load this contract. Close it and try again.
+                  {t('contracts.loadFailed')}
                 </p>
               ) : (
                 // The contract is a styled document written for a white page. A sandboxed iframe
@@ -302,7 +304,7 @@ const PortalContracts = () => {
               )}
 
               <div className='flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3 text-sm'>
-                <span className='text-muted-foreground'>Contract Value</span>
+                <span className='text-muted-foreground'>{t('contracts.value')}</span>
                 <span className='text-lg font-bold'>
                   {formatContractAmount(selectedContract.amount, selectedContract.currency)}
                 </span>
@@ -310,14 +312,14 @@ const PortalContracts = () => {
 
               <div className='space-y-2'>
                 <div className='flex items-center justify-between'>
-                  <label className='text-sm font-medium'>Your Signature</label>
+                  <label className='text-sm font-medium'>{t('contracts.yourSignature')}</label>
                   <Button
                     variant='ghost'
                     size='sm'
                     onClick={clearSignature}
                     className='text-xs text-muted-foreground'
                   >
-                    Clear
+                    {t('contracts.clear')}
                   </Button>
                 </div>
                 <div
@@ -327,6 +329,7 @@ const PortalContracts = () => {
                 >
                   <canvas
                     ref={canvasRef}
+                    aria-label={t('contracts.signaturePad')}
                     width={560}
                     height={150}
                     className='w-full touch-none rounded cursor-crosshair'
@@ -347,7 +350,7 @@ const PortalContracts = () => {
                       exit={{ opacity: 0, y: -5 }}
                       className='flex items-center gap-1.5 text-xs text-destructive'
                     >
-                      <AlertTriangle size={12} /> A signature is required to sign this contract.
+                      <AlertTriangle size={12} /> {t('contracts.signatureRequired')}
                     </motion.p>
                   )}
                 </AnimatePresence>
@@ -360,7 +363,7 @@ const PortalContracts = () => {
                   size='lg'
                   disabled={isSigning}
                 >
-                  <Pen size={16} /> Sign & Save
+                  <Pen size={16} /> {t('contracts.signSave')}
                 </Button>
               </motion.div>
             </div>

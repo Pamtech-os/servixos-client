@@ -6,6 +6,7 @@ import { UIProvider } from '@/contexts/UIContext';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import { QueryProvider } from '@/providers/QueryProvider';
+import { I18nProvider } from '@/i18n/I18nProvider';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -14,14 +15,16 @@ interface AppProvidersProps {
 const AppProviders = ({ children }: AppProvidersProps) => {
   return (
     <QueryProvider>
-      <UIProvider>
-        <AuthProvider>
-          <TooltipProvider>
-            {children}
-            <Toaster />
-          </TooltipProvider>
-        </AuthProvider>
-      </UIProvider>
+      <I18nProvider>
+        <UIProvider>
+          <AuthProvider>
+            <TooltipProvider>
+              {children}
+              <Toaster />
+            </TooltipProvider>
+          </AuthProvider>
+        </UIProvider>
+      </I18nProvider>
     </QueryProvider>
   );
 };

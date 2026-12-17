@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
@@ -35,16 +37,17 @@ const statusStyles: Record<string, string> = {
   unpaid: 'bg-destructive/10 text-destructive border-destructive/20',
 };
 
-const statusLabel: Record<string, string> = {
-  paid: 'Paid',
-  partial: 'Partial',
-  unpaid: 'Unpaid',
+const statusLabel: Record<string, TranslationKey> = {
+  paid: 'invoices.paid',
+  partial: 'invoices.partial',
+  unpaid: 'invoices.unpaid',
 };
 
 const STATUS_ALL = '__all__';
 const SORT_NONE = '__none__';
 
 const PortalInvoices = () => {
+  const { t, language } = useI18n();
   const [filter, setFilter] = useState<ClientInvoiceFilter>({});
   const { data: invoices, isPending } = usePortalInvoicesQuery(filter);
 
@@ -68,8 +71,8 @@ const PortalInvoices = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-2xl font-bold'>Invoices</h1>
-        <p className='text-muted-foreground'>View all your invoices</p>
+        <h1 className='text-2xl font-bold'>{t('invoices.title')}</h1>
+        <p className='text-muted-foreground'>{t('invoices.subtitle')}</p>
       </motion.div>
 
       <motion.div
@@ -85,26 +88,26 @@ const PortalInvoices = () => {
           }
         >
           <SelectTrigger className='w-40'>
-            <SelectValue placeholder='All statuses' />
+            <SelectValue placeholder={t('invoices.allStatuses')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={STATUS_ALL}>All statuses</SelectItem>
-            <SelectItem value='paid'>Paid</SelectItem>
-            <SelectItem value='partial'>Partial</SelectItem>
-            <SelectItem value='unpaid'>Unpaid</SelectItem>
+            <SelectItem value={STATUS_ALL}>{t('invoices.allStatuses')}</SelectItem>
+            <SelectItem value='paid'>{t('invoices.paid')}</SelectItem>
+            <SelectItem value='partial'>{t('invoices.partial')}</SelectItem>
+            <SelectItem value='unpaid'>{t('invoices.unpaid')}</SelectItem>
           </SelectContent>
         </Select>
 
         <DatePicker
           value={filter.from}
           onChange={(v) => set('from', v)}
-          placeholder='From'
+          placeholder={t('invoices.from')}
         />
 
         <DatePicker
           value={filter.to}
           onChange={(v) => set('to', v)}
-          placeholder='To'
+          placeholder={t('invoices.to')}
         />
 
         <Select
@@ -114,13 +117,13 @@ const PortalInvoices = () => {
           }
         >
           <SelectTrigger className='w-40'>
-            <SelectValue placeholder='Sort by' />
+            <SelectValue placeholder={t('invoices.sortBy')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={SORT_NONE}>Sort by</SelectItem>
-            <SelectItem value={ClientInvoiceSortBy.ISSUED_DATE}>Issued Date</SelectItem>
-            <SelectItem value={ClientInvoiceSortBy.DUE_DATE}>Due Date</SelectItem>
-            <SelectItem value={ClientInvoiceSortBy.AMOUNT}>Amount</SelectItem>
+            <SelectItem value={SORT_NONE}>{t('invoices.sortBy')}</SelectItem>
+            <SelectItem value={ClientInvoiceSortBy.ISSUED_DATE}>{t('invoices.issuedDate')}</SelectItem>
+            <SelectItem value={ClientInvoiceSortBy.DUE_DATE}>{t('invoices.dueDate')}</SelectItem>
+            <SelectItem value={ClientInvoiceSortBy.AMOUNT}>{t('invoices.amount')}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -131,12 +134,12 @@ const PortalInvoices = () => {
           onClick={toggleOrder}
           className='min-w-20'
         >
-          {filter.order === SortOrder.DESC ? '↓ DESC' : '↑ ASC'}
+          {filter.order === SortOrder.DESC ? t('invoices.desc') : t('invoices.asc')}
         </Button>
 
         {hasActiveFilter && (
           <Button variant='ghost' size='sm' onClick={() => setFilter({})}>
-            Clear
+            {t('invoices.clear')}
           </Button>
         )}
       </motion.div>
@@ -151,11 +154,11 @@ const PortalInvoices = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Invoice #</TableHead>
-                  <TableHead>Issued Date</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead className='text-right'>Amount</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('invoices.number')}</TableHead>
+                  <TableHead>{t('invoices.issuedDate')}</TableHead>
+                  <TableHead>{t('invoices.dueDate')}</TableHead>
+                  <TableHead className='text-end'>{t('invoices.amount')}</TableHead>
+                  <TableHead>{t('invoices.status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -164,14 +167,14 @@ const PortalInvoices = () => {
                     <TableCell colSpan={5} className='py-10'>
                       <div className='flex items-center justify-center gap-2 text-muted-foreground'>
                         <ModernSpinner size='sm' color='primary' />
-                        <span className='text-sm'>Loading invoices...</span>
+                        <span className='text-sm'>{t('invoices.loading')}</span>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : invoiceRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className='py-10 text-center text-muted-foreground'>
-                      No invoices available yet.
+                      {t('invoices.empty')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -186,12 +189,12 @@ const PortalInvoices = () => {
                       <TableCell className='font-medium'>{invoice.invoiceNumber}</TableCell>
                       <TableCell>{invoice.issuedDate}</TableCell>
                       <TableCell>{invoice.dueDate}</TableCell>
-                      <TableCell className='text-right font-semibold'>
-                        ${invoice.amount.toLocaleString()}
+                      <TableCell className='text-end font-semibold'>
+                        ${invoice.amount.toLocaleString(language)}
                       </TableCell>
                       <TableCell>
                         <Badge variant='outline' className={statusStyles[invoice.status]}>
-                          {statusLabel[invoice.status]}
+                          {statusLabel[invoice.status] ? t(statusLabel[invoice.status]) : invoice.status}
                         </Badge>
                       </TableCell>
                     </motion.tr>

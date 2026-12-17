@@ -1,5 +1,7 @@
 'use client';
 
+import type { TranslationKey } from '@/i18n/translate';
+import { useI18n, useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
@@ -44,6 +46,7 @@ interface StarRatingInputProps {
 }
 
 const StarRatingInput = ({ value, onChange }: StarRatingInputProps) => {
+  const t = useT();
   const [hovered, setHovered] = useState(0);
   const displayed = hovered || value;
   return (
@@ -55,7 +58,7 @@ const StarRatingInput = ({ value, onChange }: StarRatingInputProps) => {
           onMouseEnter={() => setHovered(star)}
           onClick={() => onChange(star)}
           className='rounded p-0.5 transition-transform hover:scale-110 focus:outline-none'
-          aria-label={`Rate ${star} star${star !== 1 ? 's' : ''}`}
+          aria-label={star === 1 ? t('jobs.rateOne') : t('jobs.rateOther', { count: star })}
         >
           <Star
             size={28}
@@ -94,11 +97,11 @@ const statusStyles: Record<string, string> = {
   cancelled: 'border-muted-foreground/30 bg-muted text-muted-foreground',
 };
 
-const statusLabels: Record<string, string> = {
-  pending: 'Pending',
-  completed: 'Completed',
-  in_progress: 'In Progress',
-  cancelled: 'Cancelled',
+const statusLabels: Record<string, TranslationKey> = {
+  pending: 'jobs.pending',
+  completed: 'jobs.completed',
+  in_progress: 'jobs.inProgress',
+  cancelled: 'jobs.cancelled',
 };
 
 const STATUS_ALL = '__all__';
@@ -113,6 +116,7 @@ const ReviewDialogContent = ({
   jobTitle: string;
   onClose: () => void;
 }) => {
+  const t = useT();
   const { data: existingReview, isPending: isCheckingReview } = usePortalJobReviewQuery(jobId);
   const { mutateAsync: submitReview, isPending: isSubmitting } = useSubmitPortalJobReviewMutation();
 
@@ -135,7 +139,7 @@ const ReviewDialogContent = ({
         setSubmitted(true);
         return;
       }
-      toast.error(error instanceof Error ? error.message : 'Unable to submit review');
+      toast.error(error instanceof Error ? error.message : t('jobs.reviewFailed'));
     }
   };
 
@@ -157,7 +161,7 @@ const ReviewDialogContent = ({
           <div className='flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-4 py-3'>
             <CheckCircle2 size={18} className='shrink-0 text-emerald-600' />
             <p className='text-sm font-medium text-emerald-700 dark:text-emerald-400'>
-              Review submitted for this job
+              {t('jobs.reviewSubmitted')}
             </p>
           </div>
           {review && (
@@ -169,13 +173,13 @@ const ReviewDialogContent = ({
             </div>
           )}
           <Button variant='outline' className='w-full' onClick={onClose}>
-            Close
+            {t('jobs.close')}
           </Button>
         </motion.div>
       ) : (
         <div className='space-y-5'>
           <div className='space-y-2'>
-            <p className='text-sm font-medium'>Your rating</p>
+            <p className='text-sm font-medium'>{t('jobs.yourRating')}</p>
             <StarRatingInput value={rating} onChange={(r) => { setRating(r); setRatingError(false); }} />
             <AnimatePresence>
               {ratingError && (
@@ -185,7 +189,7 @@ const ReviewDialogContent = ({
                   exit={{ opacity: 0, y: -4 }}
                   className='text-xs text-destructive'
                 >
-                  Please select a star rating before submitting.
+                  {t('jobs.ratingRequired')}
                 </motion.p>
               )}
             </AnimatePresence>
@@ -193,7 +197,7 @@ const ReviewDialogContent = ({
 
           <div className='space-y-2'>
             <label htmlFor='review-comment' className='text-sm font-medium'>
-              Comment <span className='text-muted-foreground'>(optional)</span>
+              {t('jobs.comment')} <span className='text-muted-foreground'>{t('jobs.optional')}</span>
             </label>
             <textarea
               id='review-comment'
@@ -201,10 +205,10 @@ const ReviewDialogContent = ({
               onChange={(e) => setComment(e.target.value)}
               maxLength={1000}
               rows={4}
-              placeholder={`How was "${jobTitle}"?`}
+              placeholder={t('jobs.howWas', { title: jobTitle })}
               className='w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring'
             />
-            <p className='text-right text-xs text-muted-foreground'>{comment.length}/1000</p>
+            <p className='text-end text-xs text-muted-foreground'>{comment.length}/1000</p>
           </div>
 
           <motion.div whileTap={{ scale: 0.97 }}>
@@ -215,7 +219,7 @@ const ReviewDialogContent = ({
               size='lg'
             >
               {isSubmitting ? <ModernSpinner size='sm' color='primary-foreground' /> : <Star size={16} />}
-              Submit Review
+              {t('jobs.submitReview')}
             </Button>
           </motion.div>
         </div>
@@ -225,6 +229,7 @@ const ReviewDialogContent = ({
 };
 
 const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
+  const { t, language } = useI18n();
   const { data: job, isPending } = usePortalJobQuery(jobId);
 
   if (isPending || !job) {
@@ -241,7 +246,7 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
         variant='outline'
         className={statusStyles[job.status] ?? 'border-border bg-muted text-foreground'}
       >
-        {statusLabels[job.status] ?? job.status}
+        {statusLabels[job.status] ? t(statusLabels[job.status]) : job.status}
       </Badge>
 
       {job.description && (
@@ -250,12 +255,12 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
 
       <div className='space-y-2 text-sm'>
         <div className='flex justify-between'>
-          <span className='text-muted-foreground'>Scheduled</span>
+          <span className='text-muted-foreground'>{t('jobs.scheduled')}</span>
           <span>{job.scheduledDate}</span>
         </div>
         {job.location && (
           <div className='flex justify-between'>
-            <span className='text-muted-foreground'>Location</span>
+            <span className='text-muted-foreground'>{t('jobs.location')}</span>
             <span className='flex items-center gap-1'>
               <MapPin size={12} /> {job.location}
             </span>
@@ -263,19 +268,19 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
         )}
         {typeof job.price === 'number' && (
           <div className='flex justify-between'>
-            <span className='text-muted-foreground'>Price</span>
-            <span>{job.price.toFixed(2)}</span>
+            <span className='text-muted-foreground'>{t('jobs.price')}</span>
+            <span>{job.price.toLocaleString(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
           </div>
         )}
         {job.startedAt && (
           <div className='flex justify-between'>
-            <span className='text-muted-foreground'>Started</span>
+            <span className='text-muted-foreground'>{t('jobs.started')}</span>
             <span>{job.startedAt}</span>
           </div>
         )}
         {job.completedAt && (
           <div className='flex justify-between'>
-            <span className='text-muted-foreground'>Completed</span>
+            <span className='text-muted-foreground'>{t('jobs.completedAt')}</span>
             <span>{job.completedAt}</span>
           </div>
         )}
@@ -283,7 +288,7 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
 
       {job.notes && (
         <div className='space-y-1 rounded-lg border border-border bg-muted/30 p-3'>
-          <p className='text-xs font-medium text-muted-foreground'>Notes</p>
+          <p className='text-xs font-medium text-muted-foreground'>{t('jobs.notes')}</p>
           <p className='text-sm text-foreground'>{job.notes}</p>
         </div>
       )}
@@ -292,6 +297,7 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
 };
 
 const PortalJobs = () => {
+  const t = useT();
   const [status, setStatus] = useState<JobStatus | undefined>(undefined);
   const [page, setPage] = useState(1);
   const { data, isPending } = usePortalJobsQuery({ status, page, limit: PAGE_LIMIT });
@@ -310,8 +316,8 @@ const PortalJobs = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-2xl font-bold'>Jobs</h1>
-        <p className='text-muted-foreground'>View your jobs and leave reviews for completed work</p>
+        <h1 className='text-2xl font-bold'>{t('jobs.title')}</h1>
+        <p className='text-muted-foreground'>{t('jobs.subtitle')}</p>
       </motion.div>
 
       <motion.div
@@ -328,14 +334,14 @@ const PortalJobs = () => {
           }}
         >
           <SelectTrigger className='w-40'>
-            <SelectValue placeholder='All statuses' />
+            <SelectValue placeholder={t('jobs.allStatuses')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={STATUS_ALL}>All statuses</SelectItem>
-            <SelectItem value='pending'>Pending</SelectItem>
-            <SelectItem value='in_progress'>In Progress</SelectItem>
-            <SelectItem value='completed'>Completed</SelectItem>
-            <SelectItem value='cancelled'>Cancelled</SelectItem>
+            <SelectItem value={STATUS_ALL}>{t('jobs.allStatuses')}</SelectItem>
+            <SelectItem value='pending'>{t('jobs.pending')}</SelectItem>
+            <SelectItem value='in_progress'>{t('jobs.inProgress')}</SelectItem>
+            <SelectItem value='completed'>{t('jobs.completed')}</SelectItem>
+            <SelectItem value='cancelled'>{t('jobs.cancelled')}</SelectItem>
           </SelectContent>
         </Select>
       </motion.div>
@@ -350,10 +356,10 @@ const PortalJobs = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Job</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('jobs.job')}</TableHead>
+                  <TableHead>{t('jobs.date')}</TableHead>
+                  <TableHead>{t('jobs.location')}</TableHead>
+                  <TableHead>{t('jobs.status')}</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -363,14 +369,14 @@ const PortalJobs = () => {
                     <TableCell colSpan={5} className='py-10'>
                       <div className='flex items-center justify-center gap-2 text-muted-foreground'>
                         <ModernSpinner size='sm' color='primary' />
-                        <span className='text-sm'>Loading jobs...</span>
+                        <span className='text-sm'>{t('jobs.loading')}</span>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : jobRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className='py-10 text-center text-muted-foreground'>
-                      No jobs found.
+                      {t('jobs.empty')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -396,10 +402,10 @@ const PortalJobs = () => {
                           variant='outline'
                           className={statusStyles[job.status] ?? 'border-border bg-muted text-foreground'}
                         >
-                          {statusLabels[job.status] ?? job.status}
+                          {statusLabels[job.status] ? t(statusLabels[job.status]) : job.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className='text-right'>
+                      <TableCell className='text-end'>
                         {job.status === 'completed' && (
                           <Button
                             size='sm'
@@ -410,7 +416,7 @@ const PortalJobs = () => {
                               setSelectedJobId(job.id);
                             }}
                           >
-                            <Star size={12} /> Review
+                            <Star size={12} /> {t('jobs.review')}
                           </Button>
                         )}
                       </TableCell>
@@ -425,7 +431,7 @@ const PortalJobs = () => {
         {meta && meta.totalPages > 1 && (
           <div className='flex items-center justify-between pt-3'>
             <p className='text-sm text-muted-foreground'>
-              Page {meta.page} of {meta.totalPages}
+              {t('jobs.pageOf', { page: meta.page, total: meta.totalPages })}
             </p>
             <div className='flex gap-2'>
               <Button
@@ -434,7 +440,7 @@ const PortalJobs = () => {
                 disabled={!meta.hasPreviousPage}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <ChevronLeft size={14} /> Prev
+                <ChevronLeft size={14} /> {t('jobs.prev')}
               </Button>
               <Button
                 size='sm'
@@ -442,7 +448,7 @@ const PortalJobs = () => {
                 disabled={!meta.hasNextPage}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Next <ChevronRight size={14} />
+                {t('jobs.next')} <ChevronRight size={14} />
               </Button>
             </div>
           </div>
@@ -454,10 +460,10 @@ const PortalJobs = () => {
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
               <Star className='h-5 w-5 text-primary' />
-              {selectedJob?.title ?? 'Leave a Review'}
+              {selectedJob?.title ?? t('jobs.leaveReview')}
             </DialogTitle>
             <DialogDescription>
-              Share your experience with this job to help improve service quality.
+              {t('jobs.reviewBody')}
             </DialogDescription>
           </DialogHeader>
 
@@ -476,7 +482,7 @@ const PortalJobs = () => {
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
               <Briefcase className='h-5 w-5 text-primary' />
-              {jobRows.find((j) => j.id === detailJobId)?.title ?? 'Job Details'}
+              {jobRows.find((j) => j.id === detailJobId)?.title ?? t('jobs.details')}
             </DialogTitle>
           </DialogHeader>
 

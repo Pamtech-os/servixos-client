@@ -1,5 +1,6 @@
 'use client';
 
+import { useI18n } from '@/i18n/I18nProvider';
 import { motion } from 'framer-motion';
 import {
   DollarSign,
@@ -16,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePortalDashboardQuery } from '@/lib/server-state/hooks';
 
 const PortalDashboard = () => {
+  const { t, language } = useI18n();
   const { data: dashboard, isPending } = usePortalDashboardQuery();
   const isInitialLoading = isPending && !dashboard;
 
@@ -26,22 +28,22 @@ const PortalDashboard = () => {
 
   const statCards = [
     {
-      label: 'Outstanding Balance',
-      value: typeof outstandingBalance === 'number' ? `$${outstandingBalance.toLocaleString()}` : '...',
+      label: t('dashboard.outstanding'),
+      value: typeof outstandingBalance === 'number' ? `$${outstandingBalance.toLocaleString(language)}` : '...',
       icon: DollarSign,
       color: 'text-destructive',
       bg: 'bg-destructive/10',
     },
     {
-      label: 'Total Paid',
-      value: typeof totalPaid === 'number' ? `$${totalPaid.toLocaleString()}` : '...',
+      label: t('dashboard.totalPaid'),
+      value: typeof totalPaid === 'number' ? `$${totalPaid.toLocaleString(language)}` : '...',
       icon: CreditCard,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
-      label: 'Pending Contracts',
-      value: typeof pendingContracts === 'number' ? pendingContracts.toString() : '...',
+      label: t('dashboard.pendingContracts'),
+      value: typeof pendingContracts === 'number' ? pendingContracts.toLocaleString(language) : '...',
       icon: ScrollText,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
@@ -63,8 +65,8 @@ const PortalDashboard = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-xl font-bold sm:text-2xl'>Dashboard</h1>
-        <p className='text-sm text-muted-foreground sm:text-base'>Overview of your account</p>
+        <h1 className='text-xl font-bold sm:text-2xl'>{t('dashboard.title')}</h1>
+        <p className='text-sm text-muted-foreground sm:text-base'>{t('dashboard.subtitle')}</p>
       </motion.div>
 
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
@@ -101,19 +103,19 @@ const PortalDashboard = () => {
       >
         <Card>
           <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
+            <CardTitle>{t('dashboard.recentActivity')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className='space-y-3'>
               {isInitialLoading ? (
                 <div className='flex items-center justify-center gap-2 rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground'>
                   <Loader2 className='h-4 w-4 animate-spin' />
-                  <p className='text-sm'>Loading recent activity...</p>
+                  <p className='text-sm'>{t('dashboard.loadingActivity')}</p>
                 </div>
               ) : activities.length === 0 ? (
                 <div className='rounded-lg border border-dashed border-border p-8 text-center'>
                   <p className='text-sm text-muted-foreground'>
-                    No recent activity yet. Your latest updates will appear here.
+                    {t('dashboard.noActivity')}
                   </p>
                 </div>
               ) : (

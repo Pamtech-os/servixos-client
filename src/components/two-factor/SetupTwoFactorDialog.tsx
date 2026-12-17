@@ -1,5 +1,8 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import type { TranslationKey } from '@/i18n/translate';
+import { useI18n, useT } from '@/i18n/I18nProvider';
 import { useCallback, useRef, useState } from 'react';
 import { ArrowLeft, Check, Clock, Copy, ExternalLink, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
@@ -30,30 +33,18 @@ import { AUTHENTICATOR_APPS, validateTwoFactorCode } from '@/lib/two-factor';
 const STEPS = ['password', 'scan', 'verify', 'codes'] as const;
 type Step = (typeof STEPS)[number];
 
-const STEP_LABELS = ['Get ready', 'Add to app', 'Verify', 'Save codes'] as const;
+const STEP_LABEL_KEYS = [
+  'twoFactor.stepReady',
+  'twoFactor.stepAdd',
+  'twoFactor.stepVerify',
+  'twoFactor.stepCodes',
+] as const satisfies readonly TranslationKey[];
 
-const SETUP_EXPIRED_MESSAGE =
-  'Your setup code expired after 10 minutes. Enter your password to get a new QR code.';
-
-const STEP_COPY: Record<Step, { title: string; description: string }> = {
-  password: {
-    title: 'Turn on two-factor authentication',
-    description:
-      'Each time you sign in, you’ll enter your password and then a 6-digit code from an app on your phone. Setup takes about 2 minutes.',
-  },
-  scan: {
-    title: 'Add your account to the app',
-    description: 'Link your authenticator app to your Client Portal account.',
-  },
-  verify: {
-    title: 'Enter the code from your app',
-    description: 'This confirms your app is set up correctly.',
-  },
-  codes: {
-    title: 'Save your recovery codes',
-    description:
-      'If you lose your phone, you can sign in with one of these codes instead of an app code.',
-  },
+const STEP_COPY: Record<Step, { title: TranslationKey; description: TranslationKey }> = {
+  password: { title: 'twoFactor.titlePassword', description: 'twoFactor.descPassword' },
+  scan: { title: 'twoFactor.titleScan', description: 'twoFactor.descScan' },
+  verify: { title: 'twoFactor.titleVerify', description: 'twoFactor.descVerify' },
+  codes: { title: 'twoFactor.titleCodes', description: 'twoFactor.descCodes' },
 };
 
 const InstructionList = ({ items }: { items: React.ReactNode[] }) => (
@@ -69,18 +60,24 @@ const InstructionList = ({ items }: { items: React.ReactNode[] }) => (
   </ol>
 );
 
-const ExpiryNote = ({ secondsLeft }: { secondsLeft: number }) => (
-  <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-    <Clock className='h-3.5 w-3.5' />
-    This setup expires in <span className='font-medium tabular-nums'>{formatCountdown(secondsLeft)}</span>
-  </p>
-);
+const ExpiryNote = ({ secondsLeft }: { secondsLeft: number }) => {
+  const t = useT();
+  return (
+    <p className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+      <Clock className='h-3.5 w-3.5' />
+      {rich(t('twoFactor.expiresIn'), {
+        time: <span className='font-medium tabular-nums'>{formatCountdown(secondsLeft)}</span>,
+      })}
+    </p>
+  );
+};
 
 interface SetupTwoFactorDialogProps {
   onClose: () => void;
 }
 
 const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
+  const { t, language } = useI18n();
   const { auth } = useAuth();
   const [step, setStep] = useState<Step>('password');
   const [password, setPassword] = useState('');
@@ -106,13 +103,16 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
     setErrors({ form: message });
   }, []);
 
-  const handleSetupExpired = useCallback(() => restartSetup(SETUP_EXPIRED_MESSAGE), [restartSetup]);
+  const handleSetupExpired = useCallback(
+    () => restartSetup(t('twoFactor.setupExpired')),
+    [restartSetup, t]
+  );
   const secondsLeft = useCountdown(setupDeadline, handleSetupExpired);
 
   const handlePasswordSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (!password) {
-      setErrors({ password: 'Enter your current password to continue' });
+      setErrors({ password: t('twoFactor.enterPassword') });
       return;
     }
 
@@ -141,7 +141,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
 
     const validationError = validateTwoFactorCode(code, 'app');
     if (validationError) {
-      setErrors({ code: validationError });
+      setErrors({ code: t(validationError) });
       return;
     }
 
@@ -158,7 +158,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
         if (!info) return;
 
         if (info.kind === 'restart_setup') {
-          restartSetup(SETUP_EXPIRED_MESSAGE);
+          restartSetup(t('twoFactor.setupExpired'));
           return;
         }
 
@@ -180,12 +180,12 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
       await navigator.clipboard.writeText(setup.manualEntryKey.replace(/\s/g, ''));
       setKeyCopied(true);
     } catch {
-      toast.error('Could not copy. Select the key and copy it manually.');
+      toast.error(t('twoFactor.copyKeyFailed'));
     }
   };
 
   const handleDone = () => {
-    toast.success('Two-factor authentication is on. You’ll be asked for a code next time you sign in.');
+    toast.success(t('twoFactor.enabled'));
     onClose();
   };
 
@@ -206,28 +206,33 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
           if (isCodesStep) event.preventDefault();
         }}
       >
-        <StepIndicator steps={STEP_LABELS} current={STEPS.indexOf(step)} />
+        <StepIndicator
+          steps={STEP_LABEL_KEYS.map((key) => t(key))}
+          current={STEPS.indexOf(step)}
+        />
 
         <DialogHeader>
-          <DialogTitle>{STEP_COPY[step].title}</DialogTitle>
-          <DialogDescription>{STEP_COPY[step].description}</DialogDescription>
+          <DialogTitle>{t(STEP_COPY[step].title)}</DialogTitle>
+          <DialogDescription>{t(STEP_COPY[step].description)}</DialogDescription>
         </DialogHeader>
 
         {step === 'password' && (
           <form onSubmit={handlePasswordSubmit} className='space-y-4'>
             <div className='space-y-2 rounded-lg border border-border bg-muted/40 p-3'>
               <p className='flex items-center gap-2 text-sm font-medium'>
-                <Smartphone className='h-4 w-4 text-primary' /> Before you start
+                <Smartphone className='h-4 w-4 text-primary' /> {t('twoFactor.beforeStart')}
               </p>
               <p className='text-sm text-muted-foreground'>
-                Install a free authenticator app on your phone if you don’t have one, such as{' '}
-                {AUTHENTICATOR_APPS.slice(0, -1).join(', ')} or {AUTHENTICATOR_APPS.at(-1)}. You can
-                get them from the App Store or Google Play.
+                {t('twoFactor.installApp', {
+                  apps: new Intl.ListFormat(language, { type: 'disjunction' }).format(
+                    AUTHENTICATOR_APPS
+                  ),
+                })}
               </p>
             </div>
 
             <div className='space-y-2'>
-              <Label htmlFor='two-factor-setup-password'>Current password</Label>
+              <Label htmlFor='two-factor-setup-password'>{t('twoFactor.currentPassword')}</Label>
               <Input
                 id='two-factor-setup-password'
                 type='password'
@@ -241,7 +246,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
                 <p className='text-xs text-destructive'>{errors.password}</p>
               ) : (
                 <p className='text-xs text-muted-foreground'>
-                  We ask for your password to make sure it’s really you.
+                  {t('twoFactor.whyPassword')}
                 </p>
               )}
             </div>
@@ -254,7 +259,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
               {startSetup.isPending ? (
                 <ModernSpinner size='sm' color='primary-foreground' />
               ) : (
-                'Continue'
+                t('twoFactor.continue')
               )}
             </Button>
           </form>
@@ -264,13 +269,15 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
           <div className='space-y-4'>
             <InstructionList
               items={[
-                'Open the authenticator app on your phone.',
-                <>
-                  Tap <span className='font-medium text-foreground'>+</span> or{' '}
-                  <span className='font-medium text-foreground'>Add account</span>, then choose{' '}
-                  <span className='font-medium text-foreground'>Scan a QR code</span>.
-                </>,
-                'Point your phone’s camera at the code below.',
+                t('twoFactor.openApp'),
+                rich(t('twoFactor.tapAdd'), {
+                  plus: <span className='font-medium text-foreground'>+</span>,
+                  add: (
+                    <span className='font-medium text-foreground'>{t('twoFactor.addAccount')}</span>
+                  ),
+                  scan: <span className='font-medium text-foreground'>{t('twoFactor.scanQr')}</span>,
+                }),
+                t('twoFactor.pointCamera'),
               ]}
             />
 
@@ -278,7 +285,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
               {/* eslint-disable-next-line @next/next/no-img-element -- server-generated data URL */}
               <img
                 src={setup.qrCodeDataUrl}
-                alt='QR code to scan with your authenticator app'
+                alt={t('twoFactor.qrAlt')}
                 width={192}
                 height={192}
                 className='h-48 w-48 rounded-lg border border-border bg-white p-2'
@@ -287,15 +294,17 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
 
             <Button type='button' variant='outline' className='w-full sm:hidden' asChild>
               <a href={setup.otpauthUrl}>
-                <ExternalLink /> Using this phone? Open in authenticator app
+                <ExternalLink /> {t('twoFactor.openOnPhone')}
               </a>
             </Button>
 
             <div className='space-y-1.5'>
               <p className='text-xs text-muted-foreground'>
-                Can’t scan? In your app choose <span className='font-medium'>Enter a setup key</span>,
-                use <span className='font-medium'>Servix OS</span> as the name, pick{' '}
-                <span className='font-medium'>Time based</span> if asked, and paste this key:
+                {rich(t('twoFactor.cantScan'), {
+                  setupKey: <span className='font-medium'>{t('twoFactor.setupKey')}</span>,
+                  name: <span className='font-medium'>Servix OS</span>,
+                  timeBased: <span className='font-medium'>{t('twoFactor.timeBased')}</span>,
+                })}
               </p>
               <div className='flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2'>
                 <code className='min-w-0 flex-1 select-all break-all font-mono text-sm'>
@@ -306,7 +315,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
                   variant='ghost'
                   size='sm'
                   onClick={() => void handleCopyKey()}
-                  aria-label='Copy setup key'
+                  aria-label={t('twoFactor.copyKey')}
                 >
                   {keyCopied ? <Check /> : <Copy />}
                 </Button>
@@ -323,7 +332,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
                 setStep('verify');
               }}
             >
-              I’ve added it, continue
+              {t('twoFactor.addedContinue')}
             </Button>
           </div>
         )}
@@ -332,18 +341,17 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
           <form onSubmit={handleCodeSubmit} className='space-y-4'>
             <InstructionList
               items={[
-                <>
-                  In your app, find the entry named{' '}
-                  <span className='font-medium text-foreground'>Servix OS</span>.
-                </>,
-                'Type the 6-digit code it shows below. The code changes every 30 seconds, so if it’s about to change, wait for the new one.',
+                rich(t('twoFactor.findEntry'), {
+                  name: <span className='font-medium text-foreground'>Servix OS</span>,
+                }),
+                t('twoFactor.typeCode'),
               ]}
             />
 
             <TwoFactorCodeField
               ref={codeInputRef}
               id='two-factor-setup-code'
-              label='6-digit code'
+              label={t('twoFactor.sixDigit')}
               value={code}
               onChange={(value) => {
                 setCode(value);
@@ -368,7 +376,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
                 }}
                 disabled={enable.isPending}
               >
-                <ArrowLeft /> Back
+                <ArrowLeft /> {t('twoFactor.back')}
               </Button>
               <Button
                 type='submit'
@@ -378,7 +386,7 @@ const SetupTwoFactorDialog = ({ onClose }: SetupTwoFactorDialogProps) => {
                 {enable.isPending ? (
                   <ModernSpinner size='sm' color='primary-foreground' />
                 ) : (
-                  'Verify and turn on'
+                  t('twoFactor.verifyTurnOn')
                 )}
               </Button>
             </div>

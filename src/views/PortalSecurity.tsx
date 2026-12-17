@@ -1,5 +1,8 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import type { TranslationKey } from '@/i18n/translate';
+import { useI18n } from '@/i18n/I18nProvider';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -26,90 +29,64 @@ import { AUTHENTICATOR_APPS, LOW_RECOVERY_CODES_THRESHOLD } from '@/lib/two-fact
 type ActiveDialog = 'setup' | 'disable' | 'recovery' | null;
 
 const HOW_IT_WORKS = [
-  {
-    icon: Smartphone,
-    title: 'Get an authenticator app',
-    body: `Install a free app on your phone, such as ${AUTHENTICATOR_APPS.slice(0, 2).join(' or ')}.`,
-  },
-  {
-    icon: QrCode,
-    title: 'Scan a QR code',
-    body: 'Click Turn on, confirm your password and scan the code we show you.',
-  },
-  {
-    icon: KeyRound,
-    title: 'Save your recovery codes',
-    body: 'Keep the 10 backup codes somewhere safe in case you lose your phone.',
-  },
-  {
-    icon: LogIn,
-    title: 'Sign in with a code',
-    body: 'From then on, enter the 6-digit code from your app after your password.',
-  },
-] as const;
+  { icon: Smartphone, title: 'security.how1Title', body: 'security.how1Body' },
+  { icon: QrCode, title: 'security.how2Title', body: 'security.how2Body' },
+  { icon: KeyRound, title: 'security.how3Title', body: 'security.how3Body' },
+  { icon: LogIn, title: 'security.how4Title', body: 'security.how4Body' },
+] as const satisfies readonly { icon: unknown; title: TranslationKey; body: TranslationKey }[];
 
+// Question/answer key pairs; answers that list apps get them filled in at render.
 const FAQ = [
-  {
-    question: 'What is two-factor authentication?',
-    answer:
-      'It adds a second check when you sign in. As well as your password, you enter a 6-digit code from an app on your phone. Even if someone learns your password, they can’t get in without your phone.',
-  },
-  {
-    question: 'Which authenticator app should I use?',
-    answer: `Any app that supports time-based codes works, for example ${AUTHENTICATOR_APPS.join(', ')}. They’re free on the App Store and Google Play.`,
-  },
-  {
-    question: 'Will I need a code every time?',
-    answer:
-      'Only when you sign in. Once you’re signed in on a device you stay signed in as usual until you sign out.',
-  },
-  {
-    question: 'What if I get a new phone or lose mine?',
-    answer:
-      'Sign in with one of your recovery codes instead of an app code. Then turn two-factor authentication off and on again here to link your new phone.',
-  },
-  {
-    question: 'What if I lose my phone and my recovery codes?',
-    answer:
-      'You won’t be able to sign in on your own. Contact your service provider: support can reset two-factor authentication once they’ve confirmed who you are, and you’ll get an email when it’s done.',
-  },
-  {
-    question: 'Does resetting my password turn it off?',
-    answer: 'No. After a password reset you still need a code from your app to sign in.',
-  },
-] as const;
+  ['security.q1', 'security.a1'],
+  ['security.q2', 'security.a2'],
+  ['security.q3', 'security.a3'],
+  ['security.q4', 'security.a4'],
+  ['security.q5', 'security.a5'],
+  ['security.q6', 'security.a6'],
+] as const satisfies readonly (readonly [TranslationKey, TranslationKey])[];
 
-const formatEnabledAt = (value: string | null): string | null => {
+const formatApps = (
+  apps: readonly string[],
+  language: string,
+  type: 'conjunction' | 'disjunction'
+) => new Intl.ListFormat(language, { type }).format(apps);
+
+const formatEnabledAt = (value: string | null, language: string): string | null => {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? null
-    : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    : date.toLocaleDateString(language, { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 const readSetupParam = (): boolean =>
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('setup') === '1';
 
-const HowItWorks = () => (
-  <ol className='grid gap-3 sm:grid-cols-2'>
-    {HOW_IT_WORKS.map((step, index) => (
-      <li key={step.title} className='flex gap-3 rounded-lg border border-border bg-muted/30 p-3'>
-        <div className='relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
-          <step.icon className='h-4 w-4' />
-          <span className='absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground'>
-            {index + 1}
-          </span>
-        </div>
-        <div className='min-w-0 space-y-0.5'>
-          <p className='text-sm font-medium'>{step.title}</p>
-          <p className='text-xs text-muted-foreground'>{step.body}</p>
-        </div>
-      </li>
-    ))}
-  </ol>
-);
+const HowItWorks = () => {
+  const { t, language } = useI18n();
+  const apps = formatApps(AUTHENTICATOR_APPS.slice(0, 2), language, 'disjunction');
+  return (
+    <ol className='grid gap-3 sm:grid-cols-2'>
+      {HOW_IT_WORKS.map((step, index) => (
+        <li key={step.title} className='flex gap-3 rounded-lg border border-border bg-muted/30 p-3'>
+          <div className='relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+            <step.icon className='h-4 w-4' />
+            <span className='absolute -end-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground'>
+              {index + 1}
+            </span>
+          </div>
+          <div className='min-w-0 space-y-0.5'>
+            <p className='text-sm font-medium'>{t(step.title)}</p>
+            <p className='text-xs text-muted-foreground'>{t(step.body, { apps })}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+};
 
 const TwoFactorCard = () => {
+  const { t, language } = useI18n();
   const router = useRouter();
   const { data: status, isPending, isError, refetch, isFetching } = usePortalTwoFactorStatusQuery();
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(() =>
@@ -121,7 +98,7 @@ const TwoFactorCard = () => {
     if (readSetupParam()) router.replace('/security', { scroll: false });
   }, [router]);
 
-  const enabledAt = formatEnabledAt(status?.enabledAt ?? null);
+  const enabledAt = formatEnabledAt(status?.enabledAt ?? null, language);
   const lowOnCodes = Boolean(
     status?.enabled && status.recoveryCodesRemaining <= LOW_RECOVERY_CODES_THRESHOLD
   );
@@ -135,33 +112,36 @@ const TwoFactorCard = () => {
           </div>
           <div className='min-w-0 flex-1 space-y-1'>
             <div className='flex flex-wrap items-center gap-2'>
-              <h2 className='text-base font-semibold sm:text-lg'>Two-factor authentication</h2>
+              <h2 className='text-base font-semibold sm:text-lg'>{t('security.twoFactor')}</h2>
               {status && (
                 <Badge
                   variant={status.enabled ? 'default' : 'outline'}
                   className={status.enabled ? 'bg-emerald-500 hover:bg-emerald-500' : ''}
                 >
-                  {status.enabled ? 'On' : 'Off'}
+                  {status.enabled ? t('security.on') : t('security.off')}
                 </Badge>
               )}
             </div>
             <p className='text-sm text-muted-foreground'>
-              {status?.enabled
-                ? 'Your account is protected. When you sign in, you’ll enter your password and then a code from your authenticator app.'
-                : 'Add a second step to signing in so only you can get into your account, even if someone learns your password.'}
+              {status?.enabled ? t('security.protected') : t('security.unprotected')}
             </p>
           </div>
         </div>
 
         {isPending ? (
           <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-            <ModernSpinner size='sm' color='primary' /> Loading status...
+            <ModernSpinner size='sm' color='primary' /> {t('security.loading')}
           </div>
         ) : isError ? (
           <div className='flex flex-wrap items-center gap-3 text-sm'>
-            <p className='text-destructive'>Couldn&apos;t load your two-factor status.</p>
-            <Button variant='outline' size='sm' onClick={() => void refetch()} disabled={isFetching}>
-              Try again
+            <p className='text-destructive'>{t('security.loadFailed')}</p>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              {t('security.tryAgain')}
             </Button>
           </div>
         ) : status.enabled ? (
@@ -169,13 +149,15 @@ const TwoFactorCard = () => {
             <dl className='grid gap-3 text-sm sm:grid-cols-2'>
               {enabledAt && (
                 <div>
-                  <dt className='text-muted-foreground'>Turned on</dt>
+                  <dt className='text-muted-foreground'>{t('security.turnedOn')}</dt>
                   <dd className='font-medium'>{enabledAt}</dd>
                 </div>
               )}
               <div>
-                <dt className='text-muted-foreground'>Recovery codes left</dt>
-                <dd className='font-medium'>{status.recoveryCodesRemaining} of 10</dd>
+                <dt className='text-muted-foreground'>{t('security.codesLeft')}</dt>
+                <dd className='font-medium'>
+                  {t('security.codesOf', { count: status.recoveryCodesRemaining })}
+                </dd>
               </div>
             </dl>
 
@@ -184,40 +166,41 @@ const TwoFactorCard = () => {
                 <AlertTriangle className='mt-0.5 h-4 w-4 shrink-0' />
                 <p>
                   {status.recoveryCodesRemaining === 0
-                    ? 'You have no recovery codes left.'
-                    : `You have only ${status.recoveryCodesRemaining} recovery code${
-                        status.recoveryCodesRemaining === 1 ? '' : 's'
-                      } left.`}{' '}
-                  Click <span className='font-medium'>New recovery codes</span> to get a fresh set so
-                  you don&apos;t get locked out if you lose your phone.
+                    ? t('security.noCodes')
+                    : status.recoveryCodesRemaining === 1
+                      ? t('security.fewCodesOne')
+                      : t('security.fewCodesOther', { count: status.recoveryCodesRemaining })}{' '}
+                  {rich(t('security.getFresh'), {
+                    button: <span className='font-medium'>{t('security.newCodes')}</span>,
+                  })}
                 </p>
               </div>
             )}
 
             <div className='flex flex-col gap-2 sm:flex-row'>
               <Button variant='outline' onClick={() => setActiveDialog('recovery')}>
-                <KeyRound /> New recovery codes
+                <KeyRound /> {t('security.newCodes')}
               </Button>
               <Button
                 variant='outline'
                 className='text-destructive hover:text-destructive'
                 onClick={() => setActiveDialog('disable')}
               >
-                <ShieldOff /> Turn off
+                <ShieldOff /> {t('security.turnOff')}
               </Button>
             </div>
           </>
         ) : (
           <>
             <div className='space-y-3'>
-              <p className='text-sm font-medium'>How it works</p>
+              <p className='text-sm font-medium'>{t('security.howItWorks')}</p>
               <HowItWorks />
             </div>
             <Button
               className='gradient-bg w-full text-primary-foreground sm:w-auto'
               onClick={() => setActiveDialog('setup')}
             >
-              <ShieldCheck /> Turn on
+              <ShieldCheck /> {t('security.turnOn')}
             </Button>
           </>
         )}
@@ -241,7 +224,7 @@ const FaqItem = ({ question, answer }: { question: string; answer: string }) => 
         type='button'
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className='flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium'
+        className='flex w-full items-center justify-between gap-3 py-3 text-start text-sm font-medium'
       >
         {question}
         <ChevronDown
@@ -265,44 +248,53 @@ const FaqItem = ({ question, answer }: { question: string; answer: string }) => 
   );
 };
 
-const PortalSecurity = () => (
-  <div className='space-y-5 sm:space-y-6'>
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <h1 className='text-xl font-bold sm:text-2xl'>Security</h1>
-      <p className='text-sm text-muted-foreground sm:text-base'>Manage how you sign in to your account</p>
-    </motion.div>
-
-    <div className='max-w-2xl space-y-5'>
+const PortalSecurity = () => {
+  const { t, language } = useI18n();
+  return (
+    <div className='space-y-5 sm:space-y-6'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1, duration: 0.4 }}
+        transition={{ duration: 0.5 }}
       >
-        <TwoFactorCard />
+        <h1 className='text-xl font-bold sm:text-2xl'>{t('security.title')}</h1>
+        <p className='text-sm text-muted-foreground sm:text-base'>{t('security.subtitle')}</p>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.4 }}
-      >
-        <Card className='border border-border'>
-          <CardContent className='p-4 sm:p-6'>
-            <h2 className='mb-1 text-base font-semibold'>Common questions</h2>
-            <ul>
-              {FAQ.map((item) => (
-                <FaqItem key={item.question} question={item.question} answer={item.answer} />
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      </motion.div>
+      <div className='max-w-2xl space-y-5'>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1, duration: 0.4 }}
+        >
+          <TwoFactorCard />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2, duration: 0.4 }}
+        >
+          <Card className='border border-border'>
+            <CardContent className='p-4 sm:p-6'>
+              <h2 className='mb-1 text-base font-semibold'>{t('security.faq')}</h2>
+              <ul>
+                {FAQ.map(([question, answer]) => (
+                  <FaqItem
+                    key={question}
+                    question={t(question)}
+                    answer={t(answer, {
+                      apps: formatApps(AUTHENTICATOR_APPS, language, 'conjunction'),
+                    })}
+                  />
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default PortalSecurity;

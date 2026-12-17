@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { Fragment } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -10,12 +11,14 @@ interface StepIndicatorProps {
   current: number;
 }
 
-const StepIndicator = ({ steps, current }: StepIndicatorProps) => (
+const StepIndicator = ({ steps, current }: StepIndicatorProps) => {
+  const t = useT();
+  return (
   <div className='space-y-2'>
     <p className='text-xs font-medium text-muted-foreground'>
-      Step {current + 1} of {steps.length}
+      {t('twoFactor.stepOf', { current: current + 1, total: steps.length })}
     </p>
-    <ol className='flex items-start' aria-label='Setup progress'>
+    <ol className='flex items-start' aria-label={t('twoFactor.setupProgress')}>
       {steps.map((label, index) => {
         const done = index < current;
         const active = index === current;
@@ -55,6 +58,7 @@ const StepIndicator = ({ steps, current }: StepIndicatorProps) => (
       })}
     </ol>
   </div>
-);
+  );
+};
 
 export default StepIndicator;

@@ -1,4 +1,6 @@
 import { type ClientProfile } from '@/lib/api/client-session';
+import type { Language } from '@/i18n/languages';
+import { getRequestLanguage } from '@/i18n/request-language';
 
 export interface ApiMeta {
   total: number;
@@ -44,12 +46,29 @@ export class ApiError extends Error {
   statusCode: number;
   /** Every message the server sent; validation failures can carry several. */
   messages: string[];
+  /**
+   * The same messages in English, whatever language the client reads. Branch
+   * on these, never on `message(s)`, which are shown and translated.
+   */
+  englishMessages: string[];
 
-  constructor(statusCode: number, message: string, messages: string[] = [message]) {
+  constructor(
+    statusCode: number,
+    message: string,
+    messages: string[] = [message],
+    englishMessages: string[] = messages
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.messages = messages;
+    // Paired by index with `messages`; fall back if the server's counts differ
+    this.englishMessages = englishMessages.length === messages.length ? englishMessages : messages;
+  }
+
+  /** The whole message in English, for matching against known server texts. */
+  get englishMessage(): string {
+    return this.englishMessages.join('. ') || this.message;
   }
 }
 
@@ -189,13 +208,21 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
   }
 
   if (!response.ok) {
-    const rawMessage = isObject(payload) ? payload.message : undefined;
-    const messages = (Array.isArray(rawMessage) ? rawMessage : [rawMessage]).filter(
-      (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
-    );
+    const toMessages = (raw: unknown) =>
+      (Array.isArray(raw) ? raw : [raw]).filter(
+        (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0
+      );
+    const messages = toMessages(isObject(payload) ? payload.message : undefined);
+    const englishMessages = toMessages(isObject(payload) ? payload.englishMessage : undefined);
     const fallback = response.statusText || 'Request failed';
+    const shown = messages.length ? messages : [fallback];
 
-    throw new ApiError(response.status, messages.join('. ') || fallback, messages.length ? messages : [fallback]);
+    throw new ApiError(
+      response.status,
+      messages.join('. ') || fallback,
+      shown,
+      englishMessages.length ? englishMessages : shown
+    );
   }
 
   return payload;
@@ -204,7 +231,7 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
 const isSignatureTokenError = (error: unknown): boolean => {
   if (!(error instanceof ApiError) || error.statusCode !== 401) return false;
 
-  const message = error.message.toLowerCase();
+  const message = error.englishMessage.toLowerCase();
   if (!message) return true;
   if (message.includes('signature')) return true;
   if (message.includes('client token')) return true;
@@ -265,6 +292,7 @@ const requestEnvelope = async <T>({
   const send = async (forceRefreshClientToken = false): Promise<ApiEnvelope<T>> => {
     const requestHeaders: Record<string, string> = {
       Accept: 'application/json',
+      'Accept-Language': getRequestLanguage(),
       'x-channel': 'web',
       ...headers,
     };
@@ -622,6 +650,8 @@ export interface ClientProfileDetails {
   isEmailVerified: boolean;
   lastLoginAt?: string | null;
   serviceProvider: { id: string; businessName: string };
+  /** The account's chosen language; the portal switches to it on sign-in. */
+  language?: Language;
 }
 
 /** Only changed fields; the server rejects unknown fields (email included) and an empty body. */
@@ -919,6 +949,14 @@ export const clientPortalApi = {
   /** Responds with the full updated profile. */
   updateProfile: async (input: ClientProfileUpdateInput): Promise<ClientProfileDetails> => {
     const envelope = await withAuth<ClientProfileDetails>('PATCH', PROFILE_PATH, input);
+    return envelope.data;
+  },
+
+  /** Saves the signed-in client's own language. */
+  updateLanguage: async (language: Language): Promise<{ language: Language }> => {
+    const envelope = await withAuth<{ language: Language }>('PATCH', `${PROFILE_PATH}/language`, {
+      language,
+    });
     return envelope.data;
   },
 
