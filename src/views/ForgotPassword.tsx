@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -43,6 +44,7 @@ const FloatingOrbs = () => (
 );
 
 const ForgotPassword = () => {
+  const t = useT();
   const [step, setStep] = useState<'email' | 'otp' | 'reset'>('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -79,11 +81,11 @@ const ForgotPassword = () => {
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
-      setEmailError('Email is required');
+      setEmailError(t('auth.emailRequired'));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setEmailError('Invalid email format');
+      setEmailError(t('auth.emailInvalid'));
       return;
     }
     setEmailError('');
@@ -98,11 +100,11 @@ const ForgotPassword = () => {
       setCountdown(120);
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.message || 'Unable to send reset code.');
+        setFormError(error.message || t('forgot.sendFailed'));
       } else if (error instanceof Error) {
         setFormError(error.message);
       } else {
-        setFormError('Unable to send reset code.');
+        setFormError(t('forgot.sendFailed'));
       }
     } finally {
       setLoading(false);
@@ -122,11 +124,11 @@ const ForgotPassword = () => {
       setCodeRejected(false);
     } catch (error) {
       if (error instanceof ApiError) {
-        setFormError(error.message || 'Unable to resend code.');
+        setFormError(error.message || t('forgot.resendFailed'));
       } else if (error instanceof Error) {
         setFormError(error.message);
       } else {
-        setFormError('Unable to resend code.');
+        setFormError(t('forgot.resendFailed'));
       }
     } finally {
       setLoading(false);
@@ -135,7 +137,7 @@ const ForgotPassword = () => {
 
   const verifyOtpCode = async (code: string) => {
     if (code.length !== 6) {
-      setOtpError('Please enter all 6 digits');
+      setOtpError(t('forgot.allDigits'));
       return;
     }
 
@@ -150,14 +152,14 @@ const ForgotPassword = () => {
     } catch (error) {
       const status = error instanceof ApiError ? error.statusCode : null;
       if (status === 429) {
-        setOtpError('Too many attempts, please wait a minute.');
+        setOtpError(t('forgot.tooMany'));
       } else if (status === 400) {
-        setOtpError(error instanceof Error ? error.message : 'Invalid verification code');
+        setOtpError(error instanceof Error ? error.message : t('forgot.invalidCode'));
         setCodeRejected(true);
         // The code may now be cancelled, so don't make the user wait out the countdown.
         setCountdown(0);
       } else {
-        setOtpError(error instanceof Error ? error.message : 'Unable to verify code.');
+        setOtpError(error instanceof Error ? error.message : t('forgot.verifyFailed'));
       }
       setOtp(['', '', '', '', '', '']);
       document.getElementById('otp-0')?.focus();
@@ -208,19 +210,19 @@ const ForgotPassword = () => {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: typeof passwordErrors = {};
-    if (!newPassword) errs.newPassword = 'Password is required';
-    else if (newPassword.length < 10) errs.newPassword = 'Password must be at least 10 characters';
+    if (!newPassword) errs.newPassword = t('auth.passwordRequired');
+    else if (newPassword.length < 10) errs.newPassword = t('password.min10');
     else if (!/[A-Z]/.test(newPassword))
-      errs.newPassword = 'Password must include at least one uppercase letter';
+      errs.newPassword = t('password.upper');
     else if (!/\d/.test(newPassword))
-      errs.newPassword = 'Password must include at least one digit';
-    if (!confirmPassword) errs.confirmPassword = 'Please confirm your password';
-    else if (newPassword !== confirmPassword) errs.confirmPassword = 'Passwords do not match';
+      errs.newPassword = t('password.digit');
+    if (!confirmPassword) errs.confirmPassword = t('forgot.confirmRequired');
+    else if (newPassword !== confirmPassword) errs.confirmPassword = t('password.mismatch');
     setPasswordErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
     if (!resetToken) {
-      restartWithNewCode('Please verify your email again.');
+      restartWithNewCode(t('forgot.verifyAgain'));
       return;
     }
 
@@ -234,13 +236,13 @@ const ForgotPassword = () => {
     } catch (error) {
       // 400 means the token expired (10 min) or was already used; only a new code helps.
       if (error instanceof ApiError && error.statusCode === 400) {
-        restartWithNewCode('Your reset session has expired. Please request a new code.');
+        restartWithNewCode(t('forgot.sessionExpired'));
       } else if (error instanceof ApiError) {
-        setFormError(error.message || 'Unable to reset password.');
+        setFormError(error.message || t('forgot.resetFailed'));
       } else if (error instanceof Error) {
         setFormError(error.message);
       } else {
-        setFormError('Unable to reset password.');
+        setFormError(t('forgot.resetFailed'));
       }
     } finally {
       setLoading(false);
@@ -289,27 +291,27 @@ const ForgotPassword = () => {
             {step === 'email' && (
               <>
                 <Mail className='h-8 w-8 text-primary' />
-                <h1 className='font-display text-xl font-bold'>Forgot Password</h1>
+                <h1 className='font-display text-xl font-bold'>{t('forgot.title')}</h1>
                 <p className='text-center text-sm text-muted-foreground'>
-                  Enter your email to receive a verification code
+                  {t('forgot.emailPrompt')}
                 </p>
               </>
             )}
             {step === 'otp' && (
               <>
                 <KeyRound className='h-8 w-8 text-primary' />
-                <h1 className='font-display text-xl font-bold'>Verify Code</h1>
+                <h1 className='font-display text-xl font-bold'>{t('forgot.verifyTitle')}</h1>
                 <p className='text-center text-sm text-muted-foreground'>
-                  Enter the 6-digit code sent to {email}
+                  {t('forgot.codeSent', { email })}
                 </p>
               </>
             )}
             {step === 'reset' && (
               <>
                 <KeyRound className='h-8 w-8 text-primary' />
-                <h1 className='font-display text-xl font-bold'>Reset Password</h1>
+                <h1 className='font-display text-xl font-bold'>{t('forgot.resetTitle')}</h1>
                 <p className='text-center text-sm text-muted-foreground'>
-                  Create a new password for your account
+                  {t('forgot.resetPrompt')}
                 </p>
               </>
             )}
@@ -318,7 +320,7 @@ const ForgotPassword = () => {
           {step === 'email' && (
             <form onSubmit={handleSendOtp} className='space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='reset-email'>Email</Label>
+                <Label htmlFor='reset-email'>{t('auth.email')}</Label>
                 <Input
                   id='reset-email'
                   type='email'
@@ -338,7 +340,7 @@ const ForgotPassword = () => {
                 {loading ? (
                   <ModernSpinner size='md' color='primary-foreground' />
                 ) : (
-                  'Send Verification Code'
+                  t('forgot.sendCode')
                 )}
               </Button>
               {formError && <p className='text-center text-xs text-destructive'>{formError}</p>}
@@ -346,7 +348,7 @@ const ForgotPassword = () => {
                 href='/login'
                 className='flex items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground'
               >
-                <ArrowLeft size={14} /> Back to Login
+                <ArrowLeft size={14} /> {t('forgot.backToLogin')}
               </Link>
             </form>
           )}
@@ -358,6 +360,7 @@ const ForgotPassword = () => {
                   <motion.input
                     key={i}
                     id={`otp-${i}`}
+                    aria-label={t('forgot.digitLabel', { n: i + 1 })}
                     type='text'
                     inputMode='numeric'
                     maxLength={1}
@@ -383,7 +386,7 @@ const ForgotPassword = () => {
                         disabled={loading}
                         className='font-medium text-primary hover:underline'
                       >
-                        Resend code
+                        {t('forgot.resend')}
                       </button>
                     </>
                   )}
@@ -392,7 +395,9 @@ const ForgotPassword = () => {
 
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>
-                  {countdown > 0 ? `Expires in ${formatTime(countdown)}` : 'Code expired'}
+                  {countdown > 0
+                    ? t('forgot.expiresIn', { time: formatTime(countdown) })
+                    : t('forgot.expired')}
                 </span>
                 <button
                   type='button'
@@ -404,7 +409,7 @@ const ForgotPassword = () => {
                       : 'cursor-not-allowed text-muted-foreground/50'
                   }`}
                 >
-                  Resend Code
+                  {t('forgot.resend')}
                 </button>
               </div>
 
@@ -414,7 +419,7 @@ const ForgotPassword = () => {
                 size='lg'
                 disabled={loading}
               >
-                {loading ? <ModernSpinner size='md' color='primary-foreground' /> : 'Verify Code'}
+                {loading ? <ModernSpinner size='md' color='primary-foreground' /> : t('forgot.verifyTitle')}
               </Button>
               {formError && <p className='text-center text-xs text-destructive'>{formError}</p>}
             </form>
@@ -423,7 +428,7 @@ const ForgotPassword = () => {
           {step === 'reset' && (
             <form onSubmit={handleResetPassword} className='space-y-5'>
               <div className='space-y-2'>
-                <Label htmlFor='new-password'>New Password</Label>
+                <Label htmlFor='new-password'>{t('forgot.newPassword')}</Label>
                 <Input
                   id='new-password'
                   type='password'
@@ -437,7 +442,7 @@ const ForgotPassword = () => {
                 )}
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='confirm-password'>Confirm Password</Label>
+                <Label htmlFor='confirm-password'>{t('forgot.confirmPassword')}</Label>
                 <Input
                   id='confirm-password'
                   type='password'
@@ -459,7 +464,7 @@ const ForgotPassword = () => {
                 {loading ? (
                   <ModernSpinner size='md' color='primary-foreground' />
                 ) : (
-                  'Reset Password'
+                  t('forgot.resetTitle')
                 )}
               </Button>
               {formError && <p className='text-center text-xs text-destructive'>{formError}</p>}

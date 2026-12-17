@@ -1,5 +1,7 @@
 'use client';
 
+import { rich } from '@/i18n/rich';
+import { useT } from '@/i18n/I18nProvider';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -56,8 +58,8 @@ interface ChangeEmailDialogProps {
   onClose: () => void;
 }
 
-const fallbackMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
+const fallbackMessage = (error: unknown, t: ReturnType<typeof useT>): string =>
+  error instanceof Error && error.message ? error.message : t('emailChange.genericError');
 
 const requestFieldFor = (message: string): RequestField => {
   switch (message) {
@@ -87,6 +89,7 @@ const toRequestErrors = (messages: string[], englishMessages: string[]): Request
 };
 
 const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) => {
+  const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { logout } = useAuth();
@@ -131,11 +134,11 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
   const handleSharedError = (error: unknown): boolean => {
     if (!(error instanceof ApiError)) return false;
     if (error.statusCode === 401) {
-      void endSession('Your session has expired. Please sign in again.', '/login?next=%2Fprofile');
+      void endSession(t('emailChange.sessionExpired'), '/login?next=%2Fprofile');
       return true;
     }
     if (error.statusCode === 404) {
-      void endSession(error.message || 'Account not found', '/login');
+      void endSession(error.message || t('emailChange.notFound'), '/login');
       return true;
     }
     return false;
@@ -156,7 +159,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
         setRequestErrors(
           locked
             ? { twoFactorCode: error.message }
-            : { form: 'Too many requests. Please wait a minute and try again.' }
+            : { form: t('emailChange.tooManyRequests') }
         );
         return false;
       }
@@ -174,7 +177,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
       }
 
       setStep('request');
-      setRequestErrors({ form: fallbackMessage(error) });
+      setRequestErrors({ form: fallbackMessage(error, t) });
       return false;
     }
   };
@@ -185,13 +188,13 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
 
     const email = newEmail.trim().toLowerCase();
     const errors: RequestErrors = {};
-    if (!email) errors.newEmail = 'Email address is required';
-    else if (!EMAIL_PATTERN.test(email)) errors.newEmail = 'Enter a valid email address';
-    else if (email === currentEmail.toLowerCase()) errors.newEmail = SERVER_MESSAGES.emailUnchanged;
-    if (!currentPassword) errors.currentPassword = 'Current password is required';
+    if (!email) errors.newEmail = t('emailChange.required');
+    else if (!EMAIL_PATTERN.test(email)) errors.newEmail = t('emailChange.invalid');
+    else if (email === currentEmail.toLowerCase()) errors.newEmail = t('emailChange.unchanged');
+    if (!currentPassword) errors.currentPassword = t('emailChange.passwordRequired');
     if (needsTwoFactor) {
       const codeError = validateTwoFactorCode(twoFactorCode, twoFactorMode);
-      if (codeError) errors.twoFactorCode = codeError;
+      if (codeError) errors.twoFactorCode = t(codeError);
     }
     if (Object.keys(errors).length > 0) {
       setRequestErrors(errors);
@@ -218,7 +221,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
     // An authenticator code is single-use within its window, so a resend needs a fresh one.
     if (input.twoFactorCode) {
       setTwoFactorCode('');
-      setRequestErrors({ twoFactorCode: 'Enter a new code to send another email' });
+      setRequestErrors({ twoFactorCode: t('emailChange.newCodeNeeded') });
       setStep('request');
       return;
     }
@@ -226,7 +229,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
     setEmailCode('');
     setVerifyError('');
     setCodeExhausted(false);
-    toast.success(`A new code was sent to ${input.newEmail}`);
+    toast.success(t('emailChange.resent', { email: input.newEmail }));
     requestAnimationFrame(() => emailCodeRef.current?.focus());
   };
 
@@ -234,7 +237,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
     event.preventDefault();
     if (busy || codeExhausted) return;
     if (emailCode.length !== EMAIL_CODE_LENGTH) {
-      setVerifyError(`Enter the ${EMAIL_CODE_LENGTH}-digit code from the email`);
+      setVerifyError(t('emailChange.enterCode', { length: EMAIL_CODE_LENGTH }));
       return;
     }
 
@@ -242,7 +245,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
     try {
       const profile = await confirmChange.mutateAsync(emailCode);
       // Every session, this one included, was revoked by the change.
-      toast.success(`Email updated. Sign in with ${profile.email}.`);
+      toast.success(t('emailChange.updated', { email: profile.email }));
       onClose();
       await logout();
       router.replace(`/login?email=${encodeURIComponent(profile.email)}`);
@@ -251,11 +254,11 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
 
       if (error instanceof ApiError && error.statusCode === 409) {
         setStep('request');
-        setRequestErrors({ newEmail: error.message || SERVER_MESSAGES.emailUnavailable });
+        setRequestErrors({ newEmail: error.message || t('emailChange.unavailable') });
         return;
       }
       if (error instanceof ApiError && error.statusCode === 429) {
-        setVerifyError('Too many attempts. Please wait a minute and try again.');
+        setVerifyError(t('emailChange.tooManyAttempts'));
         return;
       }
       if (error instanceof ApiError && error.statusCode === 400) {
@@ -265,7 +268,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
         requestAnimationFrame(() => emailCodeRef.current?.focus());
         return;
       }
-      setVerifyError(fallbackMessage(error));
+      setVerifyError(fallbackMessage(error, t));
     }
   };
 
@@ -282,16 +285,15 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
         {step === 'request' ? (
           <>
             <DialogHeader>
-              <DialogTitle>Change email address</DialogTitle>
+              <DialogTitle>{t('emailChange.title')}</DialogTitle>
               <DialogDescription>
-                We’ll send a 6-digit code to the new address. Your email won’t change until you
-                enter it.
+                {t('emailChange.body')}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleRequestSubmit} className='space-y-4' noValidate>
               <div className='space-y-2'>
-                <Label htmlFor='email-change-new'>New email address</Label>
+                <Label htmlFor='email-change-new'>{t('emailChange.newEmail')}</Label>
                 <Input
                   id='email-change-new'
                   type='email'
@@ -312,7 +314,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
               </div>
 
               <div className='space-y-2'>
-                <Label htmlFor='email-change-password'>Current password</Label>
+                <Label htmlFor='email-change-password'>{t('emailChange.currentPassword')}</Label>
                 <Input
                   id='email-change-password'
                   type='password'
@@ -351,8 +353,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
               )}
 
               <div className='rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400'>
-                Once the change is confirmed you’ll be signed out everywhere and will sign in with
-                the new address.
+                {t('emailChange.signOutNote')}
               </div>
 
               {requestErrors.form && <p className='text-xs text-destructive'>{requestErrors.form}</p>}
@@ -361,7 +362,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
                 {requestChange.isPending ? (
                   <ModernSpinner size='sm' color='primary-foreground' />
                 ) : (
-                  'Send code'
+                  t('emailChange.sendCode')
                 )}
               </Button>
             </form>
@@ -370,17 +371,18 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
           <>
             <DialogHeader>
               <DialogTitle className='flex items-center gap-2'>
-                <MailCheck className='h-5 w-5 text-primary' /> Check your new inbox
+                <MailCheck className='h-5 w-5 text-primary' /> {t('emailChange.checkInbox')}
               </DialogTitle>
               <DialogDescription>
-                If <span className='font-medium text-foreground'>{sentTo}</span> can be used, we sent
-                a 6-digit code to it. The code expires in 15 minutes.
+                {rich(t('emailChange.sentTo'), {
+                  email: <span className='font-medium text-foreground'>{sentTo}</span>,
+                })}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleVerifySubmit} className='space-y-4' noValidate>
               <div className='space-y-2'>
-                <Label htmlFor='email-change-code'>Verification code</Label>
+                <Label htmlFor='email-change-code'>{t('emailChange.code')}</Label>
                 <Input
                   ref={emailCodeRef}
                   id='email-change-code'
@@ -409,7 +411,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
                 {confirmChange.isPending ? (
                   <ModernSpinner size='sm' color='primary-foreground' />
                 ) : (
-                  'Confirm new email'
+                  t('emailChange.confirm')
                 )}
               </Button>
 
@@ -425,7 +427,7 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
                   }}
                   disabled={busy}
                 >
-                  <ArrowLeft size={14} /> Use a different email
+                  <ArrowLeft size={14} /> {t('emailChange.differentEmail')}
                 </Button>
                 <Button
                   type='button'
@@ -434,12 +436,14 @@ const ChangeEmailDialog = ({ currentEmail, onClose }: ChangeEmailDialogProps) =>
                   onClick={() => void handleResend()}
                   disabled={busy || resendIn > 0}
                 >
-                  {resendIn > 0 ? `Send a new code (${resendIn}s)` : 'Send a new code'}
+                  {resendIn > 0
+                    ? t('emailChange.sendNewIn', { seconds: resendIn })
+                    : t('emailChange.sendNew')}
                 </Button>
               </div>
 
               <p className='text-xs text-muted-foreground'>
-                No email? Check your spam folder and that the address is spelled correctly.
+                {t('emailChange.noEmail')}
               </p>
             </form>
           </>
