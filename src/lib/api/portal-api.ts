@@ -1,4 +1,5 @@
 import { isLanguage, type Language } from '@/i18n/languages';
+import { currentLanguage } from '@/i18n/I18nProvider';
 import {
   clientAuthApi,
   clientPortalApi,
@@ -344,9 +345,9 @@ export const getPortalContract = async (contractId: string): Promise<PortalContr
 /** "NGN 450,000.00", in the business's own currency. */
 export const formatContractAmount = (amount: number, currency: string): string => {
   try {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+    return new Intl.NumberFormat(currentLanguage(), { style: 'currency', currency }).format(amount);
   } catch {
-    return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    return `${currency} ${amount.toLocaleString(currentLanguage(), { minimumFractionDigits: 2 })}`;
   }
 };
 
@@ -440,7 +441,7 @@ const toDateTimeLabel = (value: string | null | undefined): string | null => {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime())
     ? null
-    : parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    : parsed.toLocaleString(currentLanguage(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 const mapProfile = (profile: ClientProfileDetails): PortalProfile => {

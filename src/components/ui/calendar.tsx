@@ -1,15 +1,23 @@
 import * as React from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
+import { ar, de, enUS, es, fr, pt } from 'react-day-picker/locale';
+import { useI18n } from '@/i18n/I18nProvider';
+import type { Language } from '@/i18n/languages';
 
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
+// Map for O(1) lookup of the day-picker locale for each app language.
+const DAY_PICKER_LOCALES: Record<Language, typeof enUS> = { en: enUS, fr, es, pt, de, ar };
+
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+  const { language } = useI18n();
   return (
     <DayPicker
+      locale={DAY_PICKER_LOCALES[language]}
       showOutsideDays={showOutsideDays}
       className={cn('p-3', className)}
       classNames={{

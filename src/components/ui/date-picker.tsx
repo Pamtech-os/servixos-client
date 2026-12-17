@@ -1,5 +1,6 @@
 'use client';
 
+import { currentLanguage, useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ interface DatePickerProps {
 
 const formatDisplay = (iso: string): string => {
   const d = new Date(`${iso}T00:00:00`);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(currentLanguage(), { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 // O(1) — zero-pad and join
@@ -27,7 +28,8 @@ const toIso = (date: Date): string => {
   return `${y}-${m}-${d}`;
 };
 
-const DatePicker = ({ value, onChange, placeholder = 'Pick a date', className }: DatePickerProps) => {
+const DatePicker = ({ value, onChange, placeholder, className }: DatePickerProps) => {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const selected = value ? new Date(`${value}T00:00:00`) : undefined;
 
@@ -43,7 +45,7 @@ const DatePicker = ({ value, onChange, placeholder = 'Pick a date', className }:
           )}
         >
           <CalendarIcon className='h-4 w-4 shrink-0' />
-          {value ? formatDisplay(value) : placeholder}
+          {value ? formatDisplay(value) : (placeholder ?? t('datePicker.placeholder'))}
         </Button>
       </PopoverTrigger>
       <PopoverContent className='w-auto p-0' align='start'>

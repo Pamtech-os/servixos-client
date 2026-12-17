@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Download, FileText, FileSpreadsheet, FileImage, File } from 'lucide-react';
@@ -26,6 +27,7 @@ const formatIcons: Record<string, typeof FileText> = {
 };
 
 const PortalFiles = () => {
+  const t = useT();
   const { data: files, isPending } = usePortalFilesQuery();
   const fileRows = files ?? [];
   const isInitialLoading = isPending && !files;
@@ -38,7 +40,7 @@ const PortalFiles = () => {
       const downloadUrl = await getPortalFileDownloadUrl(fileId);
       window.open(downloadUrl, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to download file');
+      toast.error(error instanceof Error ? error.message : t('files.downloadFailed'));
     } finally {
       setDownloadingFileId(null);
     }
@@ -51,8 +53,8 @@ const PortalFiles = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <h1 className='text-2xl font-bold'>Files</h1>
-        <p className='text-muted-foreground'>Access your shared files</p>
+        <h1 className='text-2xl font-bold'>{t('files.title')}</h1>
+        <p className='text-muted-foreground'>{t('files.subtitle')}</p>
       </motion.div>
 
       <motion.div
@@ -65,11 +67,11 @@ const PortalFiles = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>File Name</TableHead>
-                  <TableHead>Format</TableHead>
-                  <TableHead>Size</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className='text-end'>Action</TableHead>
+                  <TableHead>{t('files.fileName')}</TableHead>
+                  <TableHead>{t('files.format')}</TableHead>
+                  <TableHead>{t('files.size')}</TableHead>
+                  <TableHead>{t('files.date')}</TableHead>
+                  <TableHead className='text-end'>{t('files.action')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -78,14 +80,14 @@ const PortalFiles = () => {
                     <TableCell colSpan={5} className='py-10'>
                       <div className='flex items-center justify-center gap-2 text-muted-foreground'>
                         <ModernSpinner size='sm' color='primary' />
-                        <span className='text-sm'>Loading files...</span>
+                        <span className='text-sm'>{t('files.loading')}</span>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : fileRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className='py-10 text-center text-muted-foreground'>
-                      No files shared yet.
+                      {t('files.empty')}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -118,7 +120,7 @@ const PortalFiles = () => {
                             onClick={() => void handleDownload(file.id)}
                             disabled={downloadingFileId === file.id}
                           >
-                            <Download size={14} /> Download
+                            <Download size={14} /> {t('files.download')}
                           </Button>
                         </TableCell>
                       </motion.tr>
