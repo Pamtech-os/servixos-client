@@ -4,6 +4,7 @@ import {
   clientAuthApi,
   clientPortalApi,
   publicBookingApi,
+  publicPayApi,
   ApiError,
   type ApiMeta,
   type ClientActivity,
@@ -32,6 +33,10 @@ export type {
   ApiMeta,
   ClientProfileUpdateInput as PortalProfileUpdateInput,
   ClientEmailChangeRequestInput as PortalEmailChangeRequestInput,
+} from '@/lib/api/client-api';
+export type {
+  ClientInvoiceDetail as PortalInvoiceDetail,
+  PayableInvoice,
 } from '@/lib/api/client-api';
 export { SortOrder, ClientInvoiceSortBy } from '@/lib/api/client-api';
 
@@ -490,6 +495,20 @@ export interface PortalBookingConfirmation {
   requestedDate: string | null;
   clientEmail: string;
 }
+
+// Invoice detail and payments keep minor units; format them with `formatMinorAmount`.
+
+export const getPortalInvoice = (id: string) => clientPortalApi.getInvoice(id);
+
+/** Returns the Stripe Checkout URL to send the browser to. */
+export const startPortalInvoicePayment = async (id: string): Promise<string> =>
+  (await clientPortalApi.payInvoice(id)).url;
+
+export const getPayableInvoice = (token: string) => publicPayApi.get(token);
+
+/** Returns the Stripe Checkout URL to send the browser to. */
+export const startPayLinkCheckout = async (token: string): Promise<string> =>
+  (await publicPayApi.checkout(token)).url;
 
 export const confirmBookingEmail = async (token: string): Promise<PortalBookingConfirmation> => {
   const result = await publicBookingApi.confirmEmail(token);
