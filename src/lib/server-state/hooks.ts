@@ -15,6 +15,7 @@ import {
   getPortalContracts,
   getPortalConversations,
   getPortalFiles,
+  getPortalInvoice,
   getPortalInvoices,
   getPortalJob,
   getPortalJobs,
@@ -54,6 +55,15 @@ export const usePortalInvoicesQuery = (filter?: ClientInvoiceFilter) => {
     staleTime: STALE_TIME,
   });
 };
+
+export const usePortalInvoiceQuery = (invoiceId: string) =>
+  useQuery({
+    queryKey: queryKeys.invoiceDetail(invoiceId),
+    queryFn: () => getPortalInvoice(invoiceId),
+    // The balance changes when a payment lands; the API clears its own cache then.
+    staleTime: 0,
+    enabled: !!invoiceId,
+  });
 
 export const usePortalFilesQuery = () =>
   useQuery({

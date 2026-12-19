@@ -3,6 +3,8 @@
 import type { TranslationKey } from '@/i18n/translate';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,6 +50,7 @@ const SORT_NONE = '__none__';
 
 const PortalInvoices = () => {
   const { t, language } = useI18n();
+  const router = useRouter();
   const [filter, setFilter] = useState<ClientInvoiceFilter>({});
   const { data: invoices, isPending } = usePortalInvoicesQuery(filter);
 
@@ -184,9 +187,18 @@ const PortalInvoices = () => {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.15 + i * 0.04, duration: 0.3 }}
-                      className='border-b border-border transition-colors hover:bg-muted/50'
+                      className='cursor-pointer border-b border-border transition-colors hover:bg-muted/50'
+                      onClick={() => router.push(`/invoices/${invoice.id}`)}
                     >
-                      <TableCell className='font-medium'>{invoice.invoiceNumber}</TableCell>
+                      <TableCell className='font-medium'>
+                        <Link
+                          href={`/invoices/${invoice.id}`}
+                          className='hover:text-primary hover:underline'
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {invoice.invoiceNumber}
+                        </Link>
+                      </TableCell>
                       <TableCell>{invoice.issuedDate}</TableCell>
                       <TableCell>{invoice.dueDate}</TableCell>
                       <TableCell className='text-end font-semibold'>

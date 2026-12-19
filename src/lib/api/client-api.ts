@@ -677,6 +677,29 @@ export interface BookingConfirmation {
   clientEmail: string;
 }
 
+/**
+ * The public pay page, opened from the invoice email. The token in the link is the only
+ * credential; requests are still signed. Throttled to 20 requests a minute.
+ */
+export const publicPayApi = {
+  get: async (token: string): Promise<PayableInvoice> => {
+    const envelope = await requestEnvelope<PayableInvoice>({
+      method: 'GET',
+      path: `/client/api/pay/${encodeURIComponent(token)}`,
+    });
+    return envelope.data;
+  },
+
+  /** Always charges the balance due. A second call within 50 minutes returns the same Stripe page. */
+  checkout: async (token: string): Promise<CheckoutSession> => {
+    const envelope = await requestEnvelope<CheckoutSession>({
+      method: 'POST',
+      path: `/client/api/pay/${encodeURIComponent(token)}/checkout`,
+    });
+    return envelope.data;
+  },
+};
+
 /** Public, unsigned booking routes reached from emailed links (no portal session yet). */
 export const publicBookingApi = {
   /** Single use: a second call with the same token is rejected as invalid. */
@@ -725,6 +748,35 @@ export interface ClientInvoice {
   amount: number;
   status: 'paid' | 'partial' | 'unpaid';
   currency: string;
+}
+
+/** Amounts are in minor units (cents), like `amount`. */
+export interface ClientInvoiceDetail extends ClientInvoice {
+  amountPaid: number;
+  balanceDue: number;
+  /** The business takes online payments and something is still owed: show "Pay now". */
+  canPayOnline: boolean;
+  notes?: string;
+  lineItems: { description: string; quantity: number; unitPrice: number; total: number }[];
+  serviceProvider: { businessName: string; supportEmail?: string };
+}
+
+/** What the public pay page shows. Amounts are in minor units. */
+export interface PayableInvoice {
+  invoiceNumber: string;
+  businessName: string;
+  currency: string;
+  dueDate: string | null;
+  totalAmount: number;
+  amountPaid: number;
+  balanceDue: number;
+  status: 'paid' | 'partial' | 'unpaid';
+  canPayOnline: boolean;
+}
+
+export interface CheckoutSession {
+  /** Stripe Checkout; redirect the browser here. */
+  url: string;
 }
 
 export type JobStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
@@ -840,6 +892,19 @@ const PROFILE_PATH = '/client/api/profile';
 export const clientPortalApi = {
   getDashboard: async (): Promise<ClientDashboardData> => {
     const envelope = await withAuth<ClientDashboardData>('GET', '/client/api/dashboard');
+    return envelope.data;
+  },
+
+  getInvoice: async (id: string): Promise<ClientInvoiceDetail> => {
+    const envelope = await withAuth<ClientInvoiceDetail>('GET', `/client/api/invoices/${encodeURIComponent(id)}`);
+    return envelope.data;
+  },
+
+  payInvoice: async (id: string): Promise<CheckoutSession> => {
+    const envelope = await withAuth<CheckoutSession>(
+      'POST',
+      `/client/api/invoices/${encodeURIComponent(id)}/pay`
+    );
     return envelope.data;
   },
 
