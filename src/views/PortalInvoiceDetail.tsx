@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
@@ -21,7 +21,7 @@ import {
 import ModernSpinner from '@/components/ModernSpinner';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
 import { ApiError } from '@/lib/api/client-api';
-import { startPortalInvoicePayment } from '@/lib/api/portal-api';
+import { confirmPortalInvoicePayment, startPortalInvoicePayment } from '@/lib/api/portal-api';
 import { usePortalInvoiceQuery } from '@/lib/server-state/hooks';
 import { queryKeys } from '@/lib/server-state/query-keys';
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
@@ -43,26 +43,28 @@ interface PortalInvoiceDetailProps {
   invoiceId: string;
   /** Stripe sent the client back with ?payment=success. */
   justPaid: boolean;
+  /** The Checkout session Stripe returned with (?session_id=), used to confirm the payment. */
+  sessionId?: string;
 }
 
-const PortalInvoiceDetail = ({ invoiceId, justPaid }: PortalInvoiceDetailProps) => {
+const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDetailProps) => {
   const { t, language } = useI18n();
   const queryClient = useQueryClient();
   const { data: invoice, error, isPending, refetch } = usePortalInvoiceQuery(invoiceId);
   const [redirecting, setRedirecting] = useState(false);
   const [payError, setPayError] = useState('');
 
-  usePaymentReturn(justPaid, 'payment', refetch);
-
+  const confirmPayment = useCallback(
+    (id: string) => confirmPortalInvoicePayment(invoiceId, id),
+    [invoiceId]
+  );
   // Totals elsewhere in the portal change with the payment too.
-  useEffect(() => {
-    if (!justPaid) return;
-    const timer = setTimeout(() => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices, exact: false });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [justPaid, queryClient]);
+  const refreshAfterPayment = useCallback(() => {
+    void refetch();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.invoices, exact: false });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+  }, [refetch, queryClient]);
+  usePaymentReturn(justPaid, 'payment', sessionId, confirmPayment, refreshAfterPayment);
 
   const handlePay = async () => {
     setPayError('');

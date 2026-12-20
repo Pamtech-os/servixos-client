@@ -506,6 +506,14 @@ export const startPortalInvoicePayment = async (id: string): Promise<string> =>
 
 export const getPayableInvoice = (token: string) => publicPayApi.get(token);
 
+/** After Stripe's return: records the payment without waiting for the webhook. */
+export const confirmPayLinkPayment = (token: string, sessionId: string) =>
+  publicPayApi.confirm(token, sessionId);
+
+/** After Stripe's return to a portal invoice: records the payment without waiting for the webhook. */
+export const confirmPortalInvoicePayment = (id: string, sessionId: string) =>
+  clientPortalApi.confirmInvoicePayment(id, sessionId);
+
 /** Returns the Stripe Checkout URL to send the browser to. */
 export const startPayLinkCheckout = async (token: string): Promise<string> =>
   (await publicPayApi.checkout(token)).url;

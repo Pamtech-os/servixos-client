@@ -35,12 +35,15 @@ import type { PortalProfile } from '@/lib/api/portal-api';
 import { queryKeys } from '@/lib/server-state/query-keys';
 
 const STALE_TIME = 1000 * 60 * 5;
+// Invoices and dashboard totals change when the business acts, so refetch them sooner.
+const INVOICES_STALE_TIME = 1000 * 30;
 
 export const usePortalDashboardQuery = () =>
   useQuery({
     queryKey: queryKeys.dashboard,
     queryFn: getPortalDashboard,
-    staleTime: STALE_TIME,
+    staleTime: INVOICES_STALE_TIME,
+    refetchOnWindowFocus: true,
   });
 
 export const usePortalInvoicesQuery = (filter?: ClientInvoiceFilter) => {
@@ -52,7 +55,9 @@ export const usePortalInvoicesQuery = (filter?: ClientInvoiceFilter) => {
   return useQuery({
     queryKey: activeFilter ? ([...queryKeys.invoices, activeFilter] as const) : queryKeys.invoices,
     queryFn: () => getPortalInvoices(activeFilter),
-    staleTime: STALE_TIME,
+    // New invoices and payments arrive from the business side; the API clears its cache then.
+    staleTime: INVOICES_STALE_TIME,
+    refetchOnWindowFocus: true,
   });
 };
 

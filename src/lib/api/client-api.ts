@@ -698,6 +698,16 @@ export const publicPayApi = {
     });
     return envelope.data;
   },
+
+  /** Records the payment from the Checkout session Stripe returned with. Safe to repeat. */
+  confirm: async (token: string, sessionId: string): Promise<{ paid: boolean }> => {
+    const envelope = await requestEnvelope<{ paid: boolean }>({
+      method: 'POST',
+      path: `/client/api/pay/${encodeURIComponent(token)}/confirm`,
+      body: { sessionId },
+    });
+    return envelope.data;
+  },
 };
 
 /** Public, unsigned booking routes reached from emailed links (no portal session yet). */
@@ -904,6 +914,16 @@ export const clientPortalApi = {
     const envelope = await withAuth<CheckoutSession>(
       'POST',
       `/client/api/invoices/${encodeURIComponent(id)}/pay`
+    );
+    return envelope.data;
+  },
+
+  /** Records the payment from the Checkout session Stripe returned with. Safe to repeat. */
+  confirmInvoicePayment: async (id: string, sessionId: string): Promise<{ paid: boolean }> => {
+    const envelope = await withAuth<{ paid: boolean }>(
+      'POST',
+      `/client/api/invoices/${encodeURIComponent(id)}/pay/confirm`,
+      { sessionId }
     );
     return envelope.data;
   },

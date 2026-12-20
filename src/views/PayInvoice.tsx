@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
@@ -11,7 +11,11 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import servixLogo from '@/assets/servix-logo.png';
 import { ApiError } from '@/lib/api/client-api';
-import { getPayableInvoice, startPayLinkCheckout } from '@/lib/api/portal-api';
+import {
+  confirmPayLinkPayment,
+  getPayableInvoice,
+  startPayLinkCheckout,
+} from '@/lib/api/portal-api';
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
 import { formatMinorAmount } from '@/lib/money';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
@@ -20,9 +24,11 @@ interface PayInvoiceProps {
   token: string;
   /** Stripe sent the client back with ?status=paid. */
   justPaid: boolean;
+  /** The Checkout session Stripe returned with (?session_id=), used to confirm the payment. */
+  sessionId?: string;
 }
 
-const PayInvoice = ({ token, justPaid }: PayInvoiceProps) => {
+const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
   const { t, language } = useI18n();
   const [redirecting, setRedirecting] = useState(false);
   const [payError, setPayError] = useState('');
@@ -33,7 +39,11 @@ const PayInvoice = ({ token, justPaid }: PayInvoiceProps) => {
     retry: false,
     refetchOnWindowFocus: false,
   });
-  usePaymentReturn(justPaid, 'status', refetch);
+  const confirmPayment = useCallback(
+    (id: string) => confirmPayLinkPayment(token, id),
+    [token]
+  );
+  usePaymentReturn(justPaid, 'status', sessionId, confirmPayment, refetch);
 
   const handlePay = async () => {
     setPayError('');
