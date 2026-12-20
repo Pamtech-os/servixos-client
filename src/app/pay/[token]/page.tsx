@@ -14,8 +14,14 @@ export default async function PayInvoicePage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ status?: string | string[] }>;
+  searchParams: Promise<{ status?: string | string[]; session_id?: string | string[] }>;
 }) {
-  const [{ token }, { status }] = await Promise.all([params, searchParams]);
-  return <PayInvoice token={token} justPaid={status === 'paid'} />;
+  const [{ token }, { status, session_id }] = await Promise.all([params, searchParams]);
+  return (
+    <PayInvoice
+      token={token}
+      justPaid={status === 'paid'}
+      sessionId={typeof session_id === 'string' ? session_id : undefined}
+    />
+  );
 }

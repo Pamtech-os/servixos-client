@@ -11,8 +11,14 @@ export default async function InvoiceDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ payment?: string | string[] }>;
+  searchParams: Promise<{ payment?: string | string[]; session_id?: string | string[] }>;
 }) {
-  const [{ id }, { payment }] = await Promise.all([params, searchParams]);
-  return <PortalInvoiceDetail invoiceId={id} justPaid={payment === 'success'} />;
+  const [{ id }, { payment, session_id }] = await Promise.all([params, searchParams]);
+  return (
+    <PortalInvoiceDetail
+      invoiceId={id}
+      justPaid={payment === 'success'}
+      sessionId={typeof session_id === 'string' ? session_id : undefined}
+    />
+  );
 }

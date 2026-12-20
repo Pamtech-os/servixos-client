@@ -2,29 +2,53 @@
 
 import { useEffect, useRef } from 'react';
 
-// Stripe's webhook records the payment a few seconds after the client lands back here.
+// Without a session id to confirm, wait for Stripe's webhook to record the payment.
 const WEBHOOK_SETTLE_MS = 3000;
 
 /**
  * For a page Stripe sent the client back to after paying (`justPaid`, read from `?{param}=` by
- * the route): drops the flag from the address bar so a reload doesn't repeat the thank-you, and
- * refetches once after the webhook has had time to land. An unchanged balance before then is
- * expected, not a failure.
+ * the route). Drops the return flags from the address bar so a reload doesn't repeat the
+ * thank-you, asks the API to record the payment from the Checkout `sessionId` Stripe put in the
+ * URL, then refreshes. Confirming is safe to repeat; if it fails, the webhook still records it.
  */
-export function usePaymentReturn(justPaid: boolean, param: string, refetch: () => unknown) {
-  const refetchRef = useRef(refetch);
+export function usePaymentReturn(
+  justPaid: boolean,
+  param: string,
+  sessionId: string | undefined,
+  confirm: (sessionId: string) => Promise<unknown>,
+  refresh: () => unknown
+) {
+  const confirmRef = useRef(confirm);
+  const refreshRef = useRef(refresh);
 
   useEffect(() => {
-    refetchRef.current = refetch;
-  }, [refetch]);
+    confirmRef.current = confirm;
+    refreshRef.current = refresh;
+  }, [confirm, refresh]);
 
   useEffect(() => {
     if (!justPaid) return;
     const params = new URLSearchParams(window.location.search);
     params.delete(param);
+    params.delete('session_id');
     const qs = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
-    const timer = setTimeout(() => refetchRef.current(), WEBHOOK_SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [justPaid, param]);
+
+    let cancelled = false;
+    const settle = async () => {
+      if (sessionId) {
+        try {
+          await confirmRef.current(sessionId);
+        } catch {
+          // The webhook records the payment; the refresh below shows it once it has.
+        }
+      }
+      if (!cancelled) refreshRef.current();
+    };
+    const timer = setTimeout(() => void settle(), sessionId ? 0 : WEBHOOK_SETTLE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [justPaid, param, sessionId]);
 }
