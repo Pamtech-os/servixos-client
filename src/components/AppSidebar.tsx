@@ -16,8 +16,6 @@ import {
   LogOut,
   Menu,
   X,
-  Moon,
-  Sun,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
@@ -25,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useI18n, useT } from '@/i18n/I18nProvider';
 import type { TranslationKey } from '@/i18n/translate';
 import { useUI } from '@/contexts/UIContext';
+import ThemeToggle from '@/components/ThemeToggle';
 import { SECURITY_HREF } from '@/lib/two-factor';
 import { usePortalUnreadMessagesCount } from '@/lib/server-state/hooks';
 import servixLogo from '@/assets/servix-logo.png';
@@ -81,7 +80,7 @@ const AppSidebar = () => {
   const currentPathname = pathname ?? '';
   const router = useRouter();
   const { logout } = useAuth();
-  const { isDarkMode, toggleTheme, mobileSidebarOpen, setMobileSidebarOpen } = useUI();
+  const { mobileSidebarOpen, setMobileSidebarOpen } = useUI();
   const unreadMessages = usePortalUnreadMessagesCount();
   const { t, dir } = useI18n();
 
@@ -148,13 +147,7 @@ const AppSidebar = () => {
             <item.icon size={18} /> {t(item.labelKey)}
           </Link>
         ))}
-        <button
-          onClick={toggleTheme}
-          className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-        >
-          {isDarkMode ? <Sun size={18} /> : <Moon size={18} />}
-          {isDarkMode ? t('sidebar.lightMode') : t('sidebar.darkMode')}
-        </button>
+        <ThemeToggle variant='inline' className='my-2' />
         <button
           onClick={() => void handleLogout()}
           className='flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-500 transition-colors hover:bg-destructive/10'
