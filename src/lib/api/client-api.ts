@@ -1,4 +1,4 @@
-import { type ClientProfile } from '@/lib/api/client-session';
+import { type ClientBusinessOption, type ClientProfile } from '@/lib/api/client-session';
 import type { Language } from '@/i18n/languages';
 import { getRequestLanguage } from '@/i18n/request-language';
 
@@ -477,7 +477,18 @@ const normalizeClientProfile = (value: unknown): ClientProfile => {
     timezone: asNonEmptyString(value.timezone) ?? undefined,
     mustChangePassword:
       typeof value.mustChangePassword === 'boolean' ? value.mustChangePassword : undefined,
+    businesses: normalizeBusinesses(value.businesses),
   };
+};
+
+const normalizeBusinesses = (value: unknown): ClientBusinessOption[] => {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (!isObject(entry)) return [];
+    const id = asNonEmptyString(entry.id);
+    const name = asNonEmptyString(entry.name);
+    return id && name ? [{ id, name }] : [];
+  });
 };
 
 const normalizeLoginResponse = (value: unknown): ClientAuthLoginResult => {
@@ -634,6 +645,19 @@ export const clientAuthApi = {
     });
   },
 
+  /**
+   * Moves the session to another business this login is a client of. Spends the refresh cookie
+   * and sets new cookies; 403 when the client has no account with that business.
+   */
+  switchBusiness: async (businessId: string): Promise<ClientAuthLoginResult> => {
+    const envelope = await requestEnvelope<unknown>({
+      method: 'POST',
+      path: '/client-auth/switch-business',
+      body: { businessId },
+    });
+    return normalizeLoginResponse(envelope.data);
+  },
+
   me: async (): Promise<ClientAuthMeData> => {
     const envelope = await withAuth<unknown>('GET', '/client-auth/me');
     return normalizeClientProfile(envelope.data);
@@ -675,6 +699,8 @@ export interface BookingConfirmation {
   /** ISO date-time. */
   requestedDate: string;
   clientEmail: string;
+  /** The email already has a client login: sign in with its password, none is sent. */
+  hasAccount?: boolean;
 }
 
 /**

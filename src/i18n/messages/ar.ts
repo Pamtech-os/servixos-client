@@ -31,7 +31,12 @@ export const AR_MESSAGES: Messages = {
     unreadMessage: 'رسالة واحدة غير مقروءة',
     unreadMessages: '{count} رسائل غير مقروءة',
   },
-  header: { welcome: 'مرحبًا بعودتك!', clientAccount: 'حساب عميل' },
+  header: {
+    welcome: 'مرحبًا بعودتك!',
+    clientAccount: 'حساب عميل',
+    switchBusiness: 'تبديل النشاط التجاري',
+    switchFailed: 'تعذّر تبديل النشاط التجاري. يُرجى المحاولة مرة أخرى.',
+  },
   profile: {
     title: 'الملف الشخصي',
     subtitle: 'أدر بياناتك الشخصية وكلمة المرور',
@@ -276,6 +281,9 @@ export const AR_MESSAGES: Messages = {
     hasBooking: 'تلقّى {business} حجزك.',
     received: 'تم استلام حجزك.',
     checkInbox: 'تحقق من {email} للاطلاع على بيانات الدخول إلى بوابة العملاء.',
+    hasAccount:
+      'لديك بالفعل حساب عميل بالبريد {email}. سجّل الدخول بكلمة المرور التي تستخدمها حاليًا لعرض هذا الحجز. لن تُرسل كلمة مرور جديدة.',
+    forgotPassword: 'هل نسيت كلمة المرور؟',
     yourInbox: 'بريدك الوارد',
     service: 'الخدمة',
     requestedFor: 'مطلوب في',

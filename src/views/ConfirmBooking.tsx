@@ -100,13 +100,16 @@ const ConfirmBooking = ({ token }: { token: string }) => {
                 {state.booking.businessName
                   ? t('booking.hasBooking', { business: state.booking.businessName })
                   : t('booking.received')}{' '}
-                {rich(t('booking.checkInbox'), {
-                  email: (
-                    <span className='font-medium text-foreground'>
-                      {state.booking.clientEmail || t('booking.yourInbox')}
-                    </span>
-                  ),
-                })}
+                {rich(
+                  t(state.booking.hasAccount ? 'booking.hasAccount' : 'booking.checkInbox'),
+                  {
+                    email: (
+                      <span className='font-medium text-foreground'>
+                        {state.booking.clientEmail || t('booking.yourInbox')}
+                      </span>
+                    ),
+                  }
+                )}
               </p>
 
               {(state.booking.service || state.booking.requestedDate) && (
@@ -131,6 +134,14 @@ const ConfirmBooking = ({ token }: { token: string }) => {
               <Button asChild variant='outline' className='w-full'>
                 <Link href='/login'>{t('booking.goSignIn')}</Link>
               </Button>
+              {state.booking.hasAccount && (
+                <Link
+                  href='/forgot-password'
+                  className='text-sm font-medium text-primary hover:underline'
+                >
+                  {t('booking.forgotPassword')}
+                </Link>
+              )}
             </div>
           )}
 

@@ -1,8 +1,61 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useState } from 'react';
+import { Building2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useT } from '@/i18n/I18nProvider';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+/** Lets a client of several businesses move between them; hidden for a single business. */
+const BusinessSwitcher = () => {
+  const { auth, switchBusiness } = useAuth();
+  const t = useT();
+  const [switching, setSwitching] = useState(false);
+
+  if (auth.businesses.length < 2) return null;
+
+  const handleChange = async (businessId: string) => {
+    setSwitching(true);
+    try {
+      await switchBusiness(businessId);
+    } catch {
+      toast.error(t('header.switchFailed'));
+      setSwitching(false);
+    }
+  };
+
+  return (
+    <Select
+      value={auth.businessId}
+      onValueChange={(value) => void handleChange(value)}
+      disabled={switching}
+    >
+      <SelectTrigger
+        className='h-9 w-auto max-w-[12rem] gap-2 sm:max-w-[16rem]'
+        aria-label={t('header.switchBusiness')}
+      >
+        <Building2 className='h-4 w-4 shrink-0 text-muted-foreground' />
+        <span className='truncate'>
+          <SelectValue placeholder={t('header.switchBusiness')} />
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {auth.businesses.map((business) => (
+          <SelectItem key={business.id} value={business.id}>
+            {business.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+};
 
 const AppHeader = () => {
   const { auth } = useAuth();
@@ -20,8 +73,16 @@ const AppHeader = () => {
 
   return (
     <header className='sticky top-14 z-40 flex min-h-14 items-center justify-between gap-3 border-b border-border bg-card/95 px-3 py-2 backdrop-blur-sm sm:px-4 sm:py-3 lg:top-0 lg:px-6'>
-      <div className='min-w-0 text-sm font-medium text-muted-foreground max-[380px]:text-xs'>
-        {t('header.welcome')}
+      <div className='flex min-w-0 items-center gap-3'>
+        {/* Small screens give the switcher the welcome's room. */}
+        <span
+          className={`text-sm font-medium text-muted-foreground max-[380px]:text-xs ${
+            auth.businesses.length > 1 ? 'hidden sm:inline' : ''
+          }`}
+        >
+          {t('header.welcome')}
+        </span>
+        <BusinessSwitcher />
       </div>
       <div className='flex min-w-0 items-center gap-2 sm:gap-3'>
         <div className='hidden text-end sm:block'>

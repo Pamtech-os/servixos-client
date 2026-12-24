@@ -494,6 +494,7 @@ export interface PortalBookingConfirmation {
   /** Localised date and time, or null when the server sent none. */
   requestedDate: string | null;
   clientEmail: string;
+  hasAccount: boolean;
 }
 
 // Invoice detail and payments keep minor units; format them with `formatMinorAmount`.
@@ -525,5 +526,6 @@ export const confirmBookingEmail = async (token: string): Promise<PortalBookingC
     service: result.service ?? '',
     requestedDate: toDateTimeLabel(result.requestedDate),
     clientEmail: result.clientEmail ?? '',
+    hasAccount: result.hasAccount === true,
   };
 };

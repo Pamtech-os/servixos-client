@@ -31,7 +31,12 @@ export const DE_MESSAGES: Messages = {
     unreadMessage: '{count} ungelesene Nachricht',
     unreadMessages: '{count} ungelesene Nachrichten',
   },
-  header: { welcome: 'Willkommen zurück!', clientAccount: 'Kundenkonto' },
+  header: {
+    welcome: 'Willkommen zurück!',
+    clientAccount: 'Kundenkonto',
+    switchBusiness: 'Unternehmen wechseln',
+    switchFailed: 'Das Unternehmen konnte nicht gewechselt werden. Bitte versuche es erneut.',
+  },
   profile: {
     title: 'Profil',
     subtitle: 'Verwalte deine persönlichen Daten und dein Passwort',
@@ -290,6 +295,9 @@ export const DE_MESSAGES: Messages = {
     hasBooking: '{business} hat deine Buchung erhalten.',
     received: 'Deine Buchung ist eingegangen.',
     checkInbox: 'Prüfe {email} auf deine Zugangsdaten zum Kundenportal.',
+    hasAccount:
+      'Du hast bereits ein Kundenkonto mit {email}. Melde dich mit deinem bisherigen Passwort an, um diese Buchung zu sehen. Es wird kein neues Passwort verschickt.',
+    forgotPassword: 'Passwort vergessen?',
     yourInbox: 'deinen Posteingang',
     service: 'Leistung',
     requestedFor: 'Gewünscht für',
