@@ -38,6 +38,8 @@ export const EN_MESSAGES = {
   header: {
     welcome: 'Welcome back!',
     clientAccount: 'Client Account',
+    switchBusiness: 'Switch business',
+    switchFailed: 'We couldn’t switch business. Please try again.',
   },
   profile: {
     title: 'Profile',
@@ -290,6 +292,9 @@ export const EN_MESSAGES = {
     hasBooking: '{business} has your booking.',
     received: 'Your booking has been received.',
     checkInbox: 'Check {email} for your client portal login details.',
+    hasAccount:
+      'You already have a client account with {email}. Sign in with the password you already use to see this booking. No new password is sent.',
+    forgotPassword: 'Forgot your password?',
     yourInbox: 'your inbox',
     service: 'Service',
     requestedFor: 'Requested for',

@@ -9,7 +9,11 @@ import {
   type ClientAuthLoginResult,
   type ClientTwoFactorChallenge,
 } from '@/lib/api/client-api';
-import { clientSessionStore, type ClientProfile } from '@/lib/api/client-session';
+import {
+  clientSessionStore,
+  type ClientBusinessOption,
+  type ClientProfile,
+} from '@/lib/api/client-session';
 import { disconnectClientMessagesSocket } from '@/lib/realtime/client-messages-socket';
 import { queryKeys } from '@/lib/server-state/query-keys';
 
@@ -20,6 +24,8 @@ interface AuthState {
   businessId: string;
   clientId: string;
   mustChangePassword: boolean;
+  /** Every business this login is a client of; more than one shows the switcher. */
+  businesses: ClientBusinessOption[];
 }
 
 export type LoginResult =
@@ -33,6 +39,8 @@ interface AuthContextType {
   /** Completes a 2FA sign-in with an app code or recovery code. */
   verifyTwoFactor: (challengeToken: string, code: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
+  /** Signs the session in to another of the client's businesses, then reloads the portal. */
+  switchBusiness: (businessId: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   /** Mirrors a profile edit into the session without another round trip. */
   applyProfileUpdate: (update: { name: string; phone: string | null }) => void;
@@ -50,6 +58,7 @@ const EMPTY_AUTH: AuthState = {
   businessId: '',
   clientId: '',
   mustChangePassword: false,
+  businesses: [],
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -61,6 +70,7 @@ const toAuthState = (client: ClientProfile): AuthState => ({
   businessId: client.businessId,
   clientId: client._id,
   mustChangePassword: Boolean(client.mustChangePassword),
+  businesses: client.businesses ?? [],
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -144,6 +154,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const switchBusiness = async (businessId: string) => {
+    if (businessId === auth.businessId) return;
+    const data = await clientAuthApi.switchBusiness(businessId);
+    clientSessionStore.set({ client: data.client });
+    // Every cached page, prefetch and the messages socket belong to the old business: a fresh
+    // load of the dashboard resets them all at once.
+    window.location.assign('/dashboard');
+  };
+
   const refreshProfile = async () => {
     const profile = await clientAuthApi.me();
     clientSessionStore.set({ client: profile });
@@ -212,6 +231,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     login,
     verifyTwoFactor,
     logout,
+    switchBusiness,
     refreshProfile,
     applyProfileUpdate,
     changePassword,

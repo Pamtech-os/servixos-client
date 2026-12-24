@@ -31,7 +31,12 @@ export const FR_MESSAGES: Messages = {
     unreadMessage: '{count} message non lu',
     unreadMessages: '{count} messages non lus',
   },
-  header: { welcome: 'Bon retour !', clientAccount: 'Compte client' },
+  header: {
+    welcome: 'Bon retour !',
+    clientAccount: 'Compte client',
+    switchBusiness: 'Changer d’entreprise',
+    switchFailed: 'Impossible de changer d’entreprise. Veuillez réessayer.',
+  },
   profile: {
     title: 'Profil',
     subtitle: 'Gérez vos informations personnelles et votre mot de passe',
@@ -291,6 +296,9 @@ export const FR_MESSAGES: Messages = {
     hasBooking: '{business} a bien reçu votre réservation.',
     received: 'Votre réservation a bien été reçue.',
     checkInbox: 'Consultez {email} pour vos identifiants du portail client.',
+    hasAccount:
+      'Vous avez déjà un compte client avec {email}. Connectez-vous avec le mot de passe que vous utilisez déjà pour voir cette réservation. Aucun nouveau mot de passe n’est envoyé.',
+    forgotPassword: 'Mot de passe oublié ?',
     yourInbox: 'votre boîte de réception',
     service: 'Service',
     requestedFor: 'Demandé pour le',

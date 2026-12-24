@@ -8,6 +8,13 @@ export interface ClientProfile {
   businessId: string;
   timezone?: string;
   mustChangePassword?: boolean;
+  /** Every business this login is a client of, the current one included. */
+  businesses?: ClientBusinessOption[];
+}
+
+export interface ClientBusinessOption {
+  id: string;
+  name: string;
 }
 
 export interface ClientSession {

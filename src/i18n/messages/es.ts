@@ -31,7 +31,12 @@ export const ES_MESSAGES: Messages = {
     unreadMessage: '{count} mensaje sin leer',
     unreadMessages: '{count} mensajes sin leer',
   },
-  header: { welcome: '¡Bienvenido de nuevo!', clientAccount: 'Cuenta de cliente' },
+  header: {
+    welcome: '¡Bienvenido de nuevo!',
+    clientAccount: 'Cuenta de cliente',
+    switchBusiness: 'Cambiar de negocio',
+    switchFailed: 'No pudimos cambiar de negocio. Inténtalo de nuevo.',
+  },
   profile: {
     title: 'Perfil',
     subtitle: 'Gestiona tus datos personales y tu contraseña',
@@ -289,6 +294,9 @@ export const ES_MESSAGES: Messages = {
     hasBooking: '{business} tiene tu reserva.',
     received: 'Hemos recibido tu reserva.',
     checkInbox: 'Revisa {email} para ver tus datos de acceso al portal de clientes.',
+    hasAccount:
+      'Ya tienes una cuenta de cliente con {email}. Inicia sesión con la contraseña que ya usas para ver esta reserva. No se envía ninguna contraseña nueva.',
+    forgotPassword: '¿Olvidaste tu contraseña?',
     yourInbox: 'tu bandeja de entrada',
     service: 'Servicio',
     requestedFor: 'Solicitado para',

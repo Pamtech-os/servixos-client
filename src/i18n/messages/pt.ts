@@ -31,7 +31,12 @@ export const PT_MESSAGES: Messages = {
     unreadMessage: '{count} mensagem não lida',
     unreadMessages: '{count} mensagens não lidas',
   },
-  header: { welcome: 'Bem-vindo de volta!', clientAccount: 'Conta de cliente' },
+  header: {
+    welcome: 'Bem-vindo de volta!',
+    clientAccount: 'Conta de cliente',
+    switchBusiness: 'Trocar de empresa',
+    switchFailed: 'Não foi possível trocar de empresa. Tente novamente.',
+  },
   profile: {
     title: 'Perfil',
     subtitle: 'Gerencie seus dados pessoais e sua senha',
@@ -284,6 +289,9 @@ export const PT_MESSAGES: Messages = {
     hasBooking: '{business} recebeu sua reserva.',
     received: 'Sua reserva foi recebida.',
     checkInbox: 'Confira {email} para ver seus dados de acesso ao portal do cliente.',
+    hasAccount:
+      'Você já tem uma conta de cliente com {email}. Entre com a senha que você já usa para ver este agendamento. Nenhuma senha nova é enviada.',
+    forgotPassword: 'Esqueceu sua senha?',
     yourInbox: 'sua caixa de entrada',
     service: 'Serviço',
     requestedFor: 'Solicitado para',
