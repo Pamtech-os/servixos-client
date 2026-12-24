@@ -23,8 +23,6 @@ export const PT_MESSAGES: Messages = {
   },
   sidebar: {
     portalName: 'Portal do cliente',
-    lightMode: 'Modo claro',
-    darkMode: 'Modo escuro',
     signOut: 'Sair',
     openMenu: 'Abrir menu',
     openMenuUnread: 'Abrir menu, {count} mensagens não lidas',
@@ -197,8 +195,10 @@ export const PT_MESSAGES: Messages = {
       'Cada código pode ser usado uma vez para entrar se você perder o acesso ao app autenticador.',
   },
   theme: {
-    toLight: 'Mudar para o modo claro',
-    toDark: 'Mudar para o modo escuro',
+    label: 'Tema',
+    light: 'Claro',
+    dark: 'Escuro',
+    system: 'Sistema',
   },
   phone: {
     countryCode: 'Código do país',

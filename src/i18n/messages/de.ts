@@ -23,8 +23,6 @@ export const DE_MESSAGES: Messages = {
   },
   sidebar: {
     portalName: 'Kundenportal',
-    lightMode: 'Heller Modus',
-    darkMode: 'Dunkler Modus',
     signOut: 'Abmelden',
     openMenu: 'Menü öffnen',
     openMenuUnread: 'Menü öffnen, {count} ungelesene Nachrichten',
@@ -202,8 +200,10 @@ export const DE_MESSAGES: Messages = {
       'Jeder Code kann einmal zur Anmeldung genutzt werden, falls du keinen Zugriff auf deine Authenticator-App hast.',
   },
   theme: {
-    toLight: 'Zum hellen Modus wechseln',
-    toDark: 'Zum dunklen Modus wechseln',
+    label: 'Design',
+    light: 'Hell',
+    dark: 'Dunkel',
+    system: 'System',
   },
   phone: {
     countryCode: 'Ländervorwahl',

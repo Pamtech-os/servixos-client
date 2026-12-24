@@ -27,8 +27,6 @@ export const EN_MESSAGES = {
   },
   sidebar: {
     portalName: 'Client Portal',
-    lightMode: 'Light Mode',
-    darkMode: 'Dark Mode',
     signOut: 'Sign Out',
     openMenu: 'Open menu',
     openMenuUnread: 'Open menu, {count} unread messages',
@@ -200,8 +198,10 @@ export const EN_MESSAGES = {
     fileNote: 'Each code can be used once to sign in if you lose access to your authenticator app.',
   },
   theme: {
-    toLight: 'Switch to light mode',
-    toDark: 'Switch to dark mode',
+    label: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'System',
   },
   phone: {
     countryCode: 'Country code',

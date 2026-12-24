@@ -23,8 +23,6 @@ export const AR_MESSAGES: Messages = {
   },
   sidebar: {
     portalName: 'بوابة العميل',
-    lightMode: 'الوضع الفاتح',
-    darkMode: 'الوضع الداكن',
     signOut: 'تسجيل الخروج',
     openMenu: 'فتح القائمة',
     openMenuUnread: 'فتح القائمة، {count} رسائل غير مقروءة',
@@ -191,8 +189,10 @@ export const AR_MESSAGES: Messages = {
     fileNote: 'يمكن استخدام كل رمز مرة واحدة لتسجيل الدخول إذا فقدت الوصول إلى تطبيق المصادقة.',
   },
   theme: {
-    toLight: 'التبديل إلى الوضع الفاتح',
-    toDark: 'التبديل إلى الوضع الداكن',
+    label: 'المظهر',
+    light: 'فاتح',
+    dark: 'داكن',
+    system: 'النظام',
   },
   phone: {
     countryCode: 'رمز الدولة',

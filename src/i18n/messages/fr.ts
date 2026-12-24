@@ -23,8 +23,6 @@ export const FR_MESSAGES: Messages = {
   },
   sidebar: {
     portalName: 'Portail client',
-    lightMode: 'Mode clair',
-    darkMode: 'Mode sombre',
     signOut: 'Se déconnecter',
     openMenu: 'Ouvrir le menu',
     openMenuUnread: 'Ouvrir le menu, {count} messages non lus',
@@ -202,8 +200,10 @@ export const FR_MESSAGES: Messages = {
       "Chaque code peut servir une fois pour vous connecter si vous perdez l'accès à votre application d'authentification.",
   },
   theme: {
-    toLight: 'Passer en mode clair',
-    toDark: 'Passer en mode sombre',
+    label: 'Thème',
+    light: 'Clair',
+    dark: 'Sombre',
+    system: 'Système',
   },
   phone: {
     countryCode: 'Indicatif du pays',

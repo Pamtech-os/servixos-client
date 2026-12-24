@@ -23,8 +23,6 @@ export const ES_MESSAGES: Messages = {
   },
   sidebar: {
     portalName: 'Portal de clientes',
-    lightMode: 'Modo claro',
-    darkMode: 'Modo oscuro',
     signOut: 'Cerrar sesión',
     openMenu: 'Abrir menú',
     openMenuUnread: 'Abrir menú, {count} mensajes sin leer',
@@ -201,8 +199,10 @@ export const ES_MESSAGES: Messages = {
       'Cada código puede usarse una vez para iniciar sesión si pierdes el acceso a tu app de autenticación.',
   },
   theme: {
-    toLight: 'Cambiar a modo claro',
-    toDark: 'Cambiar a modo oscuro',
+    label: 'Tema',
+    light: 'Claro',
+    dark: 'Oscuro',
+    system: 'Sistema',
   },
   phone: {
     countryCode: 'Código de país',
