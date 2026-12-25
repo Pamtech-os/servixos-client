@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, CreditCard, Lock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import type { TranslationKey } from '@/i18n/translate';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/table';
 import ModernSpinner from '@/components/ModernSpinner';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
+import PayAmountPanel from '@/components/payments/PayAmountPanel';
 import { ApiError } from '@/lib/api/client-api';
 import { confirmPortalInvoicePayment, startPortalInvoicePayment } from '@/lib/api/portal-api';
 import { usePortalInvoiceQuery } from '@/lib/server-state/hooks';
@@ -66,11 +67,11 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
   }, [refetch, queryClient]);
   usePaymentReturn(justPaid, 'payment', sessionId, confirmPayment, refreshAfterPayment);
 
-  const handlePay = async () => {
+  const handlePay = async (amount: number | undefined) => {
     setPayError('');
     setRedirecting(true);
     try {
-      window.location.assign(await startPortalInvoicePayment(invoiceId));
+      window.location.assign(await startPortalInvoicePayment(invoiceId, amount));
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : t('payment.failed'));
       setRedirecting(false);
@@ -179,30 +180,18 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
               balance={invoice.balanceDue}
               dueDate={invoice.dueDate}
               status={invoice.status}
+              charges={invoice.charges}
             />
             {/* Hidden right after paying: the webhook may not have updated the balance yet. */}
             {invoice.canPayOnline && !justPaid && (
-              <div className='space-y-2'>
-                {payError && <p className='text-sm text-destructive'>{payError}</p>}
-                <Button
-                  className='w-full gradient-bg gap-2 text-primary-foreground'
-                  onClick={() => void handlePay()}
-                  disabled={redirecting}
-                >
-                  {redirecting ? (
-                    <>
-                      <ModernSpinner size='sm' color='primary-foreground' /> {t('payment.redirecting')}
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className='h-4 w-4' /> {t('payment.payNow')}
-                    </>
-                  )}
-                </Button>
-                <p className='flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
-                  <Lock className='h-3 w-3' /> {t('payment.secure')}
-                </p>
-              </div>
+              <PayAmountPanel
+                currency={invoice.currency}
+                payment={invoice.payment}
+                balanceDue={invoice.balanceDue}
+                redirecting={redirecting}
+                error={payError}
+                onPay={(amount) => void handlePay(amount)}
+              />
             )}
           </CardContent>
         </Card>

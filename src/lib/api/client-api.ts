@@ -716,11 +716,15 @@ export const publicPayApi = {
     return envelope.data;
   },
 
-  /** Always charges the balance due. A second call within 50 minutes returns the same Stripe page. */
-  checkout: async (token: string): Promise<CheckoutSession> => {
+  /**
+   * `amount` is a whole number of minor units between the invoice's limits; omitted charges the
+   * whole balance. The server checks it again.
+   */
+  checkout: async (token: string, amount?: number): Promise<CheckoutSession> => {
     const envelope = await requestEnvelope<CheckoutSession>({
       method: 'POST',
       path: `/client/api/pay/${encodeURIComponent(token)}/checkout`,
+      body: amount === undefined ? {} : { amount },
     });
     return envelope.data;
   },
@@ -786,12 +790,40 @@ export interface ClientInvoice {
   currency: string;
 }
 
+/** An invoice's price lines, in minor units. */
+export interface InvoiceCharges {
+  /** Null on invoices made before charges existed: they only have `legacyTaxRate`. */
+  subtotal: number | null;
+  discount: { type: 'percent' | 'fixed'; value: number; amount: number } | null;
+  deliveryFee: number;
+  taxes: { code: string; name: string; type: 'percent' | 'fixed'; value: number; amount: number }[];
+  taxAmount: number;
+  legacyTaxRate: number | null;
+}
+
+/** What the client may pay now, in minor units. The server checks the amount again. */
+export interface InvoicePaymentLimits {
+  balanceDue: number;
+  minUpfrontPercent: number | null;
+  minUpfrontAmount: number | null;
+  upfrontMet: boolean;
+  /** The upfront part is paid; the rest is due when the work is done (paying early is fine). */
+  balanceDueAfterWork: boolean;
+  /** Null when nothing can be paid online (the balance is below Stripe's smallest charge). */
+  minimumPayment: number | null;
+  /** Null when only the full balance can be paid. */
+  maximumPartialPayment: number | null;
+  minimumCharge: number;
+}
+
 /** Amounts are in minor units (cents), like `amount`. */
 export interface ClientInvoiceDetail extends ClientInvoice {
   amountPaid: number;
   balanceDue: number;
-  /** The business takes online payments and something is still owed: show "Pay now". */
+  /** The business takes online payments and something can be paid now: show "Pay now". */
   canPayOnline: boolean;
+  charges?: InvoiceCharges;
+  payment?: InvoicePaymentLimits;
   notes?: string;
   lineItems: { description: string; quantity: number; unitPrice: number; total: number }[];
   serviceProvider: { businessName: string; supportEmail?: string };
@@ -808,6 +840,8 @@ export interface PayableInvoice {
   balanceDue: number;
   status: 'paid' | 'partial' | 'unpaid';
   canPayOnline: boolean;
+  charges?: InvoiceCharges;
+  payment?: InvoicePaymentLimits;
 }
 
 export interface CheckoutSession {
@@ -936,10 +970,12 @@ export const clientPortalApi = {
     return envelope.data;
   },
 
-  payInvoice: async (id: string): Promise<CheckoutSession> => {
+  /** `amount` in minor units; omitted charges the whole balance. */
+  payInvoice: async (id: string, amount?: number): Promise<CheckoutSession> => {
     const envelope = await withAuth<CheckoutSession>(
       'POST',
-      `/client/api/invoices/${encodeURIComponent(id)}/pay`
+      `/client/api/invoices/${encodeURIComponent(id)}/pay`,
+      amount === undefined ? {} : { amount }
     );
     return envelope.data;
   },

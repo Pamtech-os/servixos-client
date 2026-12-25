@@ -1,5 +1,6 @@
 import { isLanguage, type Language } from '@/i18n/languages';
 import { currentLanguage } from '@/i18n/I18nProvider';
+import { fromMinorUnits } from '@/lib/money';
 import {
   clientAuthApi,
   clientPortalApi,
@@ -46,6 +47,8 @@ export interface PortalInvoice {
   issuedDate: string;
   dueDate: string;
   amount: number;
+  /** ISO 4217 code the business bills in. */
+  currency: string;
   status: 'paid' | 'partial' | 'unpaid';
 }
 
@@ -135,7 +138,8 @@ export interface PortalReview {
   comment?: string;
 }
 
-const fromMinorUnits = (amount: number): number => amount / 100;
+// The dashboard totals carry no currency and the API still counts them as cents.
+const fromDashboardMinorUnits = (amount: number): number => amount / 100;
 
 const toDateLabel = (value: string | undefined): string => {
   if (!value) return '--';
@@ -174,7 +178,8 @@ const mapJob = (job: ClientJob): PortalJob => ({
   description: job.description,
   scheduledDate: toDateLabel(job.scheduledDate),
   location: job.location,
-  price: typeof job.price === 'number' ? fromMinorUnits(job.price) : undefined,
+  // Jobs come in major units (unlike invoices and contracts).
+  price: typeof job.price === 'number' ? job.price : undefined,
   status: job.status,
 });
 
@@ -202,7 +207,8 @@ const mapInvoice = (invoice: ClientInvoice): PortalInvoice => ({
   invoiceNumber: invoice.invoiceNumber,
   issuedDate: toDateLabel(invoice.issuedDate),
   dueDate: toDateLabel(invoice.dueDate),
-  amount: fromMinorUnits(invoice.amount),
+  amount: fromMinorUnits(invoice.amount, invoice.currency),
+  currency: invoice.currency,
   status: invoice.status,
 });
 
@@ -210,7 +216,7 @@ const mapContract = (contract: ClientContract): PortalContract => ({
   id: contract.id,
   name: contract.name,
   dateSent: toDateLabel(contract.dateSent),
-  amount: fromMinorUnits(contract.amount),
+  amount: fromMinorUnits(contract.amount, contract.currency),
   currency: contract.currency,
   status: contract.status,
   content: contract.content?.trim() || defaultContractContent(contract.name),
@@ -285,8 +291,8 @@ export const getPortalDashboard = async (): Promise<PortalDashboardData> => {
   const dashboard = await clientPortalApi.getDashboard();
 
   return {
-    outstandingBalance: fromMinorUnits(dashboard.outstandingBalance),
-    totalPaid: fromMinorUnits(dashboard.totalPaid),
+    outstandingBalance: fromDashboardMinorUnits(dashboard.outstandingBalance),
+    totalPaid: fromDashboardMinorUnits(dashboard.totalPaid),
     pendingContracts: dashboard.pendingContractsCount,
     activities: dashboard.recentActivities.map(mapActivity),
   };
@@ -501,9 +507,9 @@ export interface PortalBookingConfirmation {
 
 export const getPortalInvoice = (id: string) => clientPortalApi.getInvoice(id);
 
-/** Returns the Stripe Checkout URL to send the browser to. */
-export const startPortalInvoicePayment = async (id: string): Promise<string> =>
-  (await clientPortalApi.payInvoice(id)).url;
+/** Returns the Stripe Checkout URL. `amount` is in minor units; omitted pays the whole balance. */
+export const startPortalInvoicePayment = async (id: string, amount?: number): Promise<string> =>
+  (await clientPortalApi.payInvoice(id, amount)).url;
 
 export const getPayableInvoice = (token: string) => publicPayApi.get(token);
 
@@ -515,9 +521,9 @@ export const confirmPayLinkPayment = (token: string, sessionId: string) =>
 export const confirmPortalInvoicePayment = (id: string, sessionId: string) =>
   clientPortalApi.confirmInvoicePayment(id, sessionId);
 
-/** Returns the Stripe Checkout URL to send the browser to. */
-export const startPayLinkCheckout = async (token: string): Promise<string> =>
-  (await publicPayApi.checkout(token)).url;
+/** Returns the Stripe Checkout URL. `amount` is in minor units; omitted pays the whole balance. */
+export const startPayLinkCheckout = async (token: string, amount?: number): Promise<string> =>
+  (await publicPayApi.checkout(token, amount)).url;
 
 export const confirmBookingEmail = async (token: string): Promise<PortalBookingConfirmation> => {
   const result = await publicBookingApi.confirmEmail(token);

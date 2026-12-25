@@ -2,6 +2,7 @@
 
 import type { TranslationKey } from '@/i18n/translate';
 import { useI18n } from '@/i18n/I18nProvider';
+import { formatContractAmount } from '@/lib/api/portal-api';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -49,7 +50,7 @@ const STATUS_ALL = '__all__';
 const SORT_NONE = '__none__';
 
 const PortalInvoices = () => {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const [filter, setFilter] = useState<ClientInvoiceFilter>({});
   const { data: invoices, isPending } = usePortalInvoicesQuery(filter);
@@ -202,7 +203,7 @@ const PortalInvoices = () => {
                       <TableCell>{invoice.issuedDate}</TableCell>
                       <TableCell>{invoice.dueDate}</TableCell>
                       <TableCell className='text-end font-semibold'>
-                        ${invoice.amount.toLocaleString(language)}
+                        {formatContractAmount(invoice.amount, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant='outline' className={statusStyles[invoice.status]}>

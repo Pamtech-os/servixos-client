@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, Lock } from 'lucide-react';
+import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import ModernSpinner from '@/components/ModernSpinner';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -17,8 +17,8 @@ import {
   startPayLinkCheckout,
 } from '@/lib/api/portal-api';
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
-import { formatMinorAmount } from '@/lib/money';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
+import PayAmountPanel from '@/components/payments/PayAmountPanel';
 
 interface PayInvoiceProps {
   token: string;
@@ -29,7 +29,7 @@ interface PayInvoiceProps {
 }
 
 const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const [redirecting, setRedirecting] = useState(false);
   const [payError, setPayError] = useState('');
 
@@ -45,11 +45,11 @@ const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
   );
   usePaymentReturn(justPaid, 'status', sessionId, confirmPayment, refetch);
 
-  const handlePay = async () => {
+  const handlePay = async (amount: number | undefined) => {
     setPayError('');
     setRedirecting(true);
     try {
-      window.location.assign(await startPayLinkCheckout(token));
+      window.location.assign(await startPayLinkCheckout(token, amount));
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : t('payment.failed'));
       setRedirecting(false);
@@ -112,31 +112,19 @@ const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
                 balance={invoice.balanceDue}
                 dueDate={invoice.dueDate}
                 status={invoice.status}
+                charges={invoice.charges}
               />
 
               {invoice.canPayOnline && !justPaid && (
-                <div className='space-y-2'>
-                  {payError && <p className='text-center text-sm text-destructive'>{payError}</p>}
-                  <Button
-                    className='w-full gradient-bg text-primary-foreground'
-                    size='lg'
-                    onClick={() => void handlePay()}
-                    disabled={redirecting}
-                  >
-                    {redirecting ? (
-                      <>
-                        <ModernSpinner size='sm' color='primary-foreground' /> {t('payment.redirecting')}
-                      </>
-                    ) : (
-                      t('payment.payAmount', {
-                        amount: formatMinorAmount(invoice.balanceDue, invoice.currency, language),
-                      })
-                    )}
-                  </Button>
-                  <p className='flex items-center justify-center gap-1.5 text-xs text-muted-foreground'>
-                    <Lock className='h-3 w-3' /> {t('payment.secure')}
-                  </p>
-                </div>
+                <PayAmountPanel
+                  currency={invoice.currency}
+                  payment={invoice.payment}
+                  balanceDue={invoice.balanceDue}
+                  redirecting={redirecting}
+                  error={payError}
+                  onPay={(amount) => void handlePay(amount)}
+                  size='lg'
+                />
               )}
             </div>
           )}

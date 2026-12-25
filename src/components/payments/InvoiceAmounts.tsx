@@ -3,6 +3,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
 import { formatMinorAmount } from '@/lib/money';
+import type { InvoiceCharges } from '@/lib/api/client-api';
 
 interface InvoiceAmountsProps {
   currency: string;
@@ -12,16 +13,27 @@ interface InvoiceAmountsProps {
   balance: number;
   dueDate?: string | null;
   status: 'paid' | 'partial' | 'unpaid';
+  /** The price lines (subtotal, discount, delivery, taxes); older invoices have one tax rate. */
+  charges?: InvoiceCharges;
 }
 
 /** Total, already paid and amount due, or "Paid in full" once nothing is owed. */
-const InvoiceAmounts = ({ currency, total, paid, balance, dueDate, status }: InvoiceAmountsProps) => {
+const InvoiceAmounts = ({
+  currency,
+  total,
+  paid,
+  balance,
+  dueDate,
+  status,
+  charges,
+}: InvoiceAmountsProps) => {
   const { t, language } = useI18n();
   const money = (amount: number) => formatMinorAmount(amount, currency, language);
   const due = dueDate ? new Date(dueDate) : null;
 
   return (
     <dl className='space-y-2 rounded-lg border border-border bg-muted/40 p-4 text-sm'>
+      {charges && <ChargeLines charges={charges} money={money} />}
       <div className='flex justify-between gap-4'>
         <dt className='text-muted-foreground'>{t('payment.total')}</dt>
         <dd className='font-medium'>{money(total)}</dd>
@@ -57,6 +69,56 @@ const InvoiceAmounts = ({ currency, total, paid, balance, dueDate, status }: Inv
         )}
       </div>
     </dl>
+  );
+};
+
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className='flex justify-between gap-4'>
+    <dt className='text-muted-foreground'>{label}</dt>
+    <dd>{value}</dd>
+  </div>
+);
+
+/** Subtotal, discount, delivery and each tax, above the total. */
+const ChargeLines = ({
+  charges,
+  money,
+}: {
+  charges: InvoiceCharges;
+  money: (amount: number) => string;
+}) => {
+  const { t } = useI18n();
+  if (charges.subtotal === null) {
+    return charges.legacyTaxRate ? (
+      <Row label={t('payment.taxRate')} value={`${charges.legacyTaxRate}%`} />
+    ) : null;
+  }
+  const hasExtras = !!charges.discount || charges.deliveryFee > 0 || charges.taxes.length > 0;
+  if (!hasExtras) return null;
+  return (
+    <div className='space-y-2 border-b border-border pb-2'>
+      <Row label={t('payment.subtotal')} value={money(charges.subtotal)} />
+      {charges.discount && (
+        <Row
+          label={
+            charges.discount.type === 'percent'
+              ? t('payment.discountPercent', { percent: charges.discount.value })
+              : t('payment.discount')
+          }
+          value={`−${money(charges.discount.amount)}`}
+        />
+      )}
+      {charges.deliveryFee > 0 && (
+        <Row label={t('payment.deliveryFee')} value={money(charges.deliveryFee)} />
+      )}
+      {charges.taxes.map((tax, i) => (
+        <Row
+          key={`${tax.code}-${i}`}
+          label={tax.type === 'percent' ? `${tax.name} (${tax.value}%)` : tax.name}
+          value={money(tax.amount)}
+        />
+      ))}
+    </div>
   );
 };
 
