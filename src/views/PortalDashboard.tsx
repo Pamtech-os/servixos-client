@@ -14,12 +14,18 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { usePortalDashboardQuery } from '@/lib/server-state/hooks';
+import { usePortalDashboardQuery, usePortalInvoicesQuery } from '@/lib/server-state/hooks';
+import { formatContractAmount } from '@/lib/api/portal-api';
 
 const PortalDashboard = () => {
   const { t, language } = useI18n();
   const { data: dashboard, isPending } = usePortalDashboardQuery();
   const isInitialLoading = isPending && !dashboard;
+  // The dashboard totals carry no currency; the business's invoices do (all in one currency).
+  const { data: invoices } = usePortalInvoicesQuery();
+  const currency = invoices?.[0]?.currency;
+  const total = (amount: number) =>
+    currency ? formatContractAmount(amount, currency) : amount.toLocaleString(language);
 
   const outstandingBalance = dashboard?.outstandingBalance;
   const totalPaid = dashboard?.totalPaid;
@@ -29,14 +35,14 @@ const PortalDashboard = () => {
   const statCards = [
     {
       label: t('dashboard.outstanding'),
-      value: typeof outstandingBalance === 'number' ? `$${outstandingBalance.toLocaleString(language)}` : '...',
+      value: typeof outstandingBalance === 'number' ? total(outstandingBalance) : '...',
       icon: DollarSign,
       color: 'text-destructive',
       bg: 'bg-destructive/10',
     },
     {
       label: t('dashboard.totalPaid'),
-      value: typeof totalPaid === 'number' ? `$${totalPaid.toLocaleString(language)}` : '...',
+      value: typeof totalPaid === 'number' ? total(totalPaid) : '...',
       icon: CreditCard,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
