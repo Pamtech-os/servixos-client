@@ -4,7 +4,7 @@ import { useT } from '@/i18n/I18nProvider';
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import ModernSpinner from '@/components/ModernSpinner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -106,9 +106,8 @@ const ChangePasswordForm = ({
     <form onSubmit={handleSubmit} className='space-y-4'>
       <div className='space-y-2'>
         <Label htmlFor={`${idPrefix}-current-password`}>{t('password.current')}</Label>
-        <Input
+        <PasswordInput
           id={`${idPrefix}-current-password`}
-          type='password'
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
           className={errors.currentPassword ? 'border-destructive' : ''}
@@ -121,9 +120,8 @@ const ChangePasswordForm = ({
 
       <div className='space-y-2'>
         <Label htmlFor={`${idPrefix}-new-password`}>{t('password.new')}</Label>
-        <Input
+        <PasswordInput
           id={`${idPrefix}-new-password`}
-          type='password'
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           className={errors.newPassword ? 'border-destructive' : ''}
@@ -134,9 +132,8 @@ const ChangePasswordForm = ({
 
       <div className='space-y-2'>
         <Label htmlFor={`${idPrefix}-confirm-password`}>{t('password.confirm')}</Label>
-        <Input
+        <PasswordInput
           id={`${idPrefix}-confirm-password`}
-          type='password'
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
           className={errors.confirmPassword ? 'border-destructive' : ''}
