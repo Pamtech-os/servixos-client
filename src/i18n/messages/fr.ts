@@ -542,4 +542,12 @@ export const FR_MESSAGES: Messages = {
     rateLimited: 'Trop de demandes. Réessayez dans une minute.',
     genericError: "Une erreur s'est produite. Veuillez réessayer.",
   },
+  processing: {
+    redirecting: { title: 'Ouverture du paiement sécurisé…', body: 'Vous allez être redirigé vers Stripe pour payer.' },
+    confirmingPayment: { title: 'Confirmation de votre paiement…', body: 'Veuillez ne pas fermer ni actualiser cette page.' },
+    signing: { title: 'Signature du contrat…', body: 'Enregistrement de votre signature. Veuillez garder cette page ouverte.' },
+    downloading: { title: 'Préparation de votre fichier…', body: 'Il s’ouvrira dans un nouvel onglet dès qu’il sera prêt.' },
+    submitting: { title: 'Envoi de votre avis…', body: 'Veuillez garder cette page ouverte.' },
+    confirmingBooking: { title: 'Confirmation de votre réservation…', body: 'Veuillez garder cette page ouverte.' },
+  },
 };

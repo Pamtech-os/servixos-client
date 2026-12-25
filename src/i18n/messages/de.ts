@@ -541,4 +541,12 @@ export const DE_MESSAGES: Messages = {
     rateLimited: 'Zu viele Anfragen. Bitte versuche es in einer Minute erneut.',
     genericError: 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
   },
+  processing: {
+    redirecting: { title: 'Sichere Kasse wird geöffnet…', body: 'Du wirst gleich zur Zahlung an Stripe weitergeleitet.' },
+    confirmingPayment: { title: 'Deine Zahlung wird bestätigt…', body: 'Bitte schließe oder aktualisiere diese Seite nicht.' },
+    signing: { title: 'Vertrag wird unterschrieben…', body: 'Deine Unterschrift wird gespeichert. Bitte lass diese Seite geöffnet.' },
+    downloading: { title: 'Deine Datei wird vorbereitet…', body: 'Sie öffnet sich in einem neuen Tab, sobald sie fertig ist.' },
+    submitting: { title: 'Deine Bewertung wird gesendet…', body: 'Bitte lass diese Seite geöffnet.' },
+    confirmingBooking: { title: 'Deine Buchung wird bestätigt…', body: 'Bitte lass diese Seite geöffnet.' },
+  },
 };

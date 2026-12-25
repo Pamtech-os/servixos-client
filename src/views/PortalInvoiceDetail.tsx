@@ -27,6 +27,7 @@ import { usePortalInvoiceQuery } from '@/lib/server-state/hooks';
 import { queryKeys } from '@/lib/server-state/query-keys';
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
 import { formatMinorAmount } from '@/lib/money';
+import { useProcessingWhile } from '@/lib/processing/store';
 
 const statusStyles: Record<string, string> = {
   paid: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
@@ -53,6 +54,8 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
   const queryClient = useQueryClient();
   const { data: invoice, error, isPending, refetch } = usePortalInvoiceQuery(invoiceId);
   const [redirecting, setRedirecting] = useState(false);
+  // `redirecting` stays true once Stripe's URL is assigned, so the modal covers the page change.
+  useProcessingWhile('redirecting', redirecting);
   const [payError, setPayError] = useState('');
 
   const confirmPayment = useCallback(

@@ -33,6 +33,7 @@ import {
 } from '@/lib/api/portal-api';
 import { toast } from 'sonner';
 import { ScrollText, Pen, Check, AlertTriangle } from 'lucide-react';
+import { useProcessingWhile } from '@/lib/processing/store';
 
 const PortalContracts = () => {
   const t = useT();
@@ -44,6 +45,7 @@ const PortalContracts = () => {
   const [selectedContract, setSelectedContract] = useState<PortalContract | null>(null);
   const [signatureError, setSignatureError] = useState(false);
   const [isSigning, setIsSigning] = useState(false);
+  useProcessingWhile('signing', isSigning);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasSignature, setHasSignature] = useState(false);

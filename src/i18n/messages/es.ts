@@ -540,4 +540,12 @@ export const ES_MESSAGES: Messages = {
     rateLimited: 'Demasiadas solicitudes. Inténtalo de nuevo en un minuto.',
     genericError: 'Algo salió mal. Inténtalo de nuevo.',
   },
+  processing: {
+    redirecting: { title: 'Abriendo el pago seguro…', body: 'Te llevaremos a Stripe para pagar en un momento.' },
+    confirmingPayment: { title: 'Confirmando tu pago…', body: 'No cierres ni actualices esta página.' },
+    signing: { title: 'Firmando el contrato…', body: 'Guardando tu firma. Mantén esta página abierta.' },
+    downloading: { title: 'Preparando tu archivo…', body: 'Se abrirá en una pestaña nueva cuando esté listo.' },
+    submitting: { title: 'Enviando tu reseña…', body: 'Mantén esta página abierta.' },
+    confirmingBooking: { title: 'Confirmando tu reserva…', body: 'Mantén esta página abierta.' },
+  },
 };

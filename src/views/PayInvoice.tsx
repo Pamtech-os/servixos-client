@@ -19,6 +19,7 @@ import {
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
 import PayAmountPanel from '@/components/payments/PayAmountPanel';
+import { useProcessingWhile } from '@/lib/processing/store';
 
 interface PayInvoiceProps {
   token: string;
@@ -31,6 +32,8 @@ interface PayInvoiceProps {
 const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
   const { t } = useI18n();
   const [redirecting, setRedirecting] = useState(false);
+  // `redirecting` stays true once Stripe's URL is assigned, so the modal covers the page change.
+  useProcessingWhile('redirecting', redirecting);
   const [payError, setPayError] = useState('');
 
   const { data: invoice, error, isPending, refetch } = useQuery({

@@ -162,6 +162,7 @@ export const usePortalJobReviewQuery = (jobId: string | null) =>
 export const useSubmitPortalJobReviewMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { processing: 'submitting' },
     mutationFn: ({
       jobId,
       rating,
