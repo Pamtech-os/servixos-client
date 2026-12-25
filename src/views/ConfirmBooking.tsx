@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import servixLogo from '@/assets/servix-logo.png';
 import { ApiError } from '@/lib/api/client-api';
 import { confirmBookingEmail, type PortalBookingConfirmation } from '@/lib/api/portal-api';
+import { useProcessingWhile } from '@/lib/processing/store';
 
 type State =
   | { status: 'missing' }
@@ -26,6 +27,7 @@ const ConfirmBooking = ({ token }: { token: string }) => {
   const [state, setState] = useState<State>(() =>
     token ? { status: 'ready', token } : { status: 'missing' }
   );
+  useProcessingWhile('confirmingBooking', state.status === 'confirming');
 
   useEffect(() => {
     // Drop the single-use token from the address bar and history once it is in memory.

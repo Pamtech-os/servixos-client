@@ -535,6 +535,14 @@ export const EN_MESSAGES = {
     rateLimited: 'Too many requests. Please try again in a minute.',
     genericError: 'Something went wrong. Please try again.',
   },
+  processing: {
+    redirecting: { title: 'Opening secure checkout…', body: 'You’ll be taken to Stripe to pay in a moment.' },
+    confirmingPayment: { title: 'Confirming your payment…', body: 'Please don’t close or refresh this page.' },
+    signing: { title: 'Signing the contract…', body: 'Saving your signature. Please keep this page open.' },
+    downloading: { title: 'Preparing your file…', body: 'It opens in a new tab when it’s ready.' },
+    submitting: { title: 'Sending your review…', body: 'Please keep this page open.' },
+    confirmingBooking: { title: 'Confirming your booking…', body: 'Please keep this page open.' },
+  },
 };
 
 export type Messages = Stringify<typeof EN_MESSAGES>;

@@ -18,6 +18,7 @@ import {
 import { usePortalFilesQuery } from '@/lib/server-state/hooks';
 import { getPortalFileDownloadUrl } from '@/lib/api/portal-api';
 import { toast } from 'sonner';
+import { useProcessingWhile } from '@/lib/processing/store';
 
 const formatIcons: Record<string, typeof FileText> = {
   pdf: FileText,
@@ -32,6 +33,7 @@ const PortalFiles = () => {
   const fileRows = files ?? [];
   const isInitialLoading = isPending && !files;
   const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+  useProcessingWhile('downloading', downloadingFileId !== null);
 
   const handleDownload = async (fileId: string) => {
     setDownloadingFileId(fileId);

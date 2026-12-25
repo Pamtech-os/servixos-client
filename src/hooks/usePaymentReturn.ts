@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { trackProcessing } from '@/lib/processing/store';
 
 // Without a session id to confirm, wait for Stripe's webhook to record the payment.
 const WEBHOOK_SETTLE_MS = 3000;
@@ -38,7 +39,7 @@ export function usePaymentReturn(
     const settle = async () => {
       if (sessionId) {
         try {
-          await confirmRef.current(sessionId);
+          await trackProcessing('confirmingPayment', confirmRef.current(sessionId));
         } catch {
           // The webhook records the payment; the refresh below shows it once it has.
         }

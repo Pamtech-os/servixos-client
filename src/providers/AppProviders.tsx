@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { I18nProvider } from '@/i18n/I18nProvider';
+import ProcessingOverlay from '@/components/ProcessingOverlay';
 
 interface AppProvidersProps {
   children: ReactNode;
@@ -21,6 +22,7 @@ const AppProviders = ({ children }: AppProvidersProps) => {
             <TooltipProvider>
               {children}
               <Toaster />
+              <ProcessingOverlay />
             </TooltipProvider>
           </AuthProvider>
         </UIProvider>

@@ -533,4 +533,12 @@ export const PT_MESSAGES: Messages = {
     rateLimited: 'Muitas solicitações. Tente novamente em um minuto.',
     genericError: 'Algo deu errado. Tente novamente.',
   },
+  processing: {
+    redirecting: { title: 'Abrindo o pagamento seguro…', body: 'Você será levado ao Stripe para pagar em instantes.' },
+    confirmingPayment: { title: 'Confirmando seu pagamento…', body: 'Não feche nem atualize esta página.' },
+    signing: { title: 'Assinando o contrato…', body: 'Salvando sua assinatura. Mantenha esta página aberta.' },
+    downloading: { title: 'Preparando seu arquivo…', body: 'Ele abre em uma nova aba quando estiver pronto.' },
+    submitting: { title: 'Enviando sua avaliação…', body: 'Mantenha esta página aberta.' },
+    confirmingBooking: { title: 'Confirmando seu agendamento…', body: 'Mantenha esta página aberta.' },
+  },
 };
