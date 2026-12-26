@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePortalDashboardQuery, usePortalInvoicesQuery } from '@/lib/server-state/hooks';
 import { formatContractAmount } from '@/lib/api/portal-api';
+import ReviewPromptBanner from '@/components/ReviewPromptBanner';
 
 const PortalDashboard = () => {
   const { t, language } = useI18n();
@@ -74,6 +75,8 @@ const PortalDashboard = () => {
         <h1 className='text-xl font-bold sm:text-2xl'>{t('dashboard.title')}</h1>
         <p className='text-sm text-muted-foreground sm:text-base'>{t('dashboard.subtitle')}</p>
       </motion.div>
+
+      <ReviewPromptBanner />
 
       <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
         {statCards.map((card, i) => (

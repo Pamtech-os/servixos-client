@@ -40,7 +40,8 @@ interface AuthContextType {
   verifyTwoFactor: (challengeToken: string, code: string) => Promise<{ mustChangePassword: boolean }>;
   logout: () => Promise<void>;
   /** Signs the session in to another of the client's businesses, then reloads the portal. */
-  switchBusiness: (businessId: string) => Promise<void>;
+  /** Reloads into the other business at `redirectTo` (default the dashboard). */
+  switchBusiness: (businessId: string, redirectTo?: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   /** Mirrors a profile edit into the session without another round trip. */
   applyProfileUpdate: (update: { name: string; phone: string | null }) => void;
@@ -154,13 +155,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const switchBusiness = async (businessId: string) => {
+  const switchBusiness = async (businessId: string, redirectTo = '/dashboard') => {
     if (businessId === auth.businessId) return;
     const data = await clientAuthApi.switchBusiness(businessId);
     clientSessionStore.set({ client: data.client });
     // Every cached page, prefetch and the messages socket belong to the old business: a fresh
     // load of the dashboard resets them all at once.
-    window.location.assign('/dashboard');
+    window.location.assign(redirectTo);
   };
 
   const refreshProfile = async () => {

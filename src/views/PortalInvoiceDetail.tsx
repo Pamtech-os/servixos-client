@@ -21,6 +21,8 @@ import {
 import ModernSpinner from '@/components/ModernSpinner';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
 import PayAmountPanel from '@/components/payments/PayAmountPanel';
+import ReviewAfterPayment from '@/components/payments/ReviewAfterPayment';
+import type { CheckoutConfirmation } from '@/lib/api/client-api';
 import { ApiError } from '@/lib/api/client-api';
 import { confirmPortalInvoicePayment, startPortalInvoicePayment } from '@/lib/api/portal-api';
 import { usePortalInvoiceQuery } from '@/lib/server-state/hooks';
@@ -57,9 +59,14 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
   // `redirecting` stays true once Stripe's URL is assigned, so the modal covers the page change.
   useProcessingWhile('redirecting', redirecting);
   const [payError, setPayError] = useState('');
+  const [review, setReview] = useState<CheckoutConfirmation['review']>(null);
 
   const confirmPayment = useCallback(
-    (id: string) => confirmPortalInvoicePayment(invoiceId, id),
+    async (id: string) => {
+      const result = await confirmPortalInvoicePayment(invoiceId, id);
+      setReview(result.review ?? null);
+      return result;
+    },
     [invoiceId]
   );
   // Totals elsewhere in the portal change with the payment too.
@@ -67,6 +74,8 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
     void refetch();
     void queryClient.invalidateQueries({ queryKey: queryKeys.invoices, exact: false });
     void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.pendingReviews });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
   }, [refetch, queryClient]);
   usePaymentReturn(justPaid, 'payment', sessionId, confirmPayment, refreshAfterPayment);
 
@@ -144,6 +153,8 @@ const PortalInvoiceDetail = ({ invoiceId, justPaid, sessionId }: PortalInvoiceDe
           <CheckCircle2 className='h-4 w-4 shrink-0' /> {t('payment.thankYou')}
         </p>
       )}
+
+      {review && <ReviewAfterPayment review={review} />}
 
       <div className='grid gap-6 lg:grid-cols-3'>
         <Card className='lg:col-span-2'>

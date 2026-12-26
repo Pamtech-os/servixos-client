@@ -2,7 +2,7 @@
 
 import type { TranslationKey } from '@/i18n/translate';
 import { useI18n, useT } from '@/i18n/I18nProvider';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import ModernSpinner from '@/components/ModernSpinner';
+import ReviewPromptBanner from '@/components/ReviewPromptBanner';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   Table,
   TableBody,
@@ -308,6 +310,36 @@ const PortalJobs = () => {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailJobId, setDetailJobId] = useState<string | null>(null);
   const selectedJob = jobRows.find((j) => j.id === selectedJobId) ?? null;
+  const { auth, switchBusiness } = useAuth();
+  const handledReviewLink = useRef(false);
+
+  // A review link (email, notification, banner) opens that job's review form. A link for
+  // another of the client's businesses first switches to it and comes back here.
+  useEffect(() => {
+    if (handledReviewLink.current || !auth.businessId) return;
+    handledReviewLink.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const reviewJobId = params.get('review');
+    if (!reviewJobId) return;
+    const linkBusinessId = params.get('business');
+    if (
+      linkBusinessId &&
+      linkBusinessId !== auth.businessId &&
+      auth.businesses.some((business) => business.id === linkBusinessId)
+    ) {
+      void switchBusiness(linkBusinessId, `/jobs?review=${encodeURIComponent(reviewJobId)}`).catch(
+        () => toast.error(t('reviewPrompt.switchFailed'))
+      );
+      return;
+    }
+    params.delete('review');
+    params.delete('business');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    // Opened after this render, once the link has been read from the address bar.
+    const timer = setTimeout(() => setSelectedJobId(reviewJobId), 0);
+    return () => clearTimeout(timer);
+  }, [auth.businessId, auth.businesses, switchBusiness, t]);
 
   return (
     <div className='space-y-6'>
@@ -319,6 +351,8 @@ const PortalJobs = () => {
         <h1 className='text-2xl font-bold'>{t('jobs.title')}</h1>
         <p className='text-muted-foreground'>{t('jobs.subtitle')}</p>
       </motion.div>
+
+      <ReviewPromptBanner onReview={setSelectedJobId} />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

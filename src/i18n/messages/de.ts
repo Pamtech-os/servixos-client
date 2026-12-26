@@ -452,6 +452,22 @@ export const DE_MESSAGES: Messages = {
     signSave: 'Unterschreiben & speichern',
     signaturePad: 'Unterschriftenfeld',
   },
+  notifications: {
+    title: 'Benachrichtigungen',
+    markAllRead: 'Alle als gelesen markieren',
+    empty: 'Sie sind auf dem neuesten Stand.',
+    reviewRequest: '{job} ist erledigt und bezahlt. Bewertung abgeben',
+    reviewThanks: 'Danke für Ihre Bewertung von {job}',
+  },
+  reviewPrompt: {
+    title: 'Wie war es?',
+    body: '{job} ist abgeschlossen und vollständig bezahlt. Sagen Sie dem Unternehmen, wie es war.',
+    yourJob: 'Ihr Auftrag',
+    cta: 'Bewertung abgeben',
+    paidTitle: 'Danke! Ihr Auftrag ist vollständig bezahlt',
+    paidBody: 'Haben Sie eine Minute? Eine kurze Bewertung hilft dem Unternehmen und anderen Kunden.',
+    switchFailed: 'Dieses Unternehmen konnte nicht geöffnet werden. Wählen Sie es im Unternehmensmenü und versuchen Sie es erneut.',
+  },
   jobs: {
     rateOne: 'Mit 1 Stern bewerten',
     rateOther: 'Mit {count} Sternen bewerten',

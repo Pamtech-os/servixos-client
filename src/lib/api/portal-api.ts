@@ -333,6 +333,14 @@ export const submitPortalJobReview = async (
   return mapReview(review);
 };
 
+export const getPortalNotifications = () => clientPortalApi.listNotifications();
+
+export const markPortalNotificationRead = (id: string) => clientPortalApi.markNotificationRead(id);
+
+export const markAllPortalNotificationsRead = () => clientPortalApi.markAllNotificationsRead();
+
+export const getPortalPendingReviews = () => clientPortalApi.listPendingReviews();
+
 export const getPortalFiles = async (): Promise<PortalFile[]> => {
   const files = await clientPortalApi.listFiles();
   return files.map(mapFile);

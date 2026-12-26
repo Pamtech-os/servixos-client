@@ -19,6 +19,8 @@ import {
 import { usePaymentReturn } from '@/hooks/usePaymentReturn';
 import InvoiceAmounts from '@/components/payments/InvoiceAmounts';
 import PayAmountPanel from '@/components/payments/PayAmountPanel';
+import ReviewAfterPayment from '@/components/payments/ReviewAfterPayment';
+import type { CheckoutConfirmation } from '@/lib/api/client-api';
 import { useProcessingWhile } from '@/lib/processing/store';
 
 interface PayInvoiceProps {
@@ -35,6 +37,7 @@ const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
   // `redirecting` stays true once Stripe's URL is assigned, so the modal covers the page change.
   useProcessingWhile('redirecting', redirecting);
   const [payError, setPayError] = useState('');
+  const [review, setReview] = useState<CheckoutConfirmation['review']>(null);
 
   const { data: invoice, error, isPending, refetch } = useQuery({
     queryKey: ['pay', token],
@@ -43,7 +46,11 @@ const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
     refetchOnWindowFocus: false,
   });
   const confirmPayment = useCallback(
-    (id: string) => confirmPayLinkPayment(token, id),
+    async (id: string) => {
+      const result = await confirmPayLinkPayment(token, id);
+      setReview(result.review ?? null);
+      return result;
+    },
     [token]
   );
   usePaymentReturn(justPaid, 'status', sessionId, confirmPayment, refetch);
@@ -107,6 +114,8 @@ const PayInvoice = ({ token, justPaid, sessionId }: PayInvoiceProps) => {
                   <CheckCircle2 className='h-4 w-4 shrink-0' /> {t('payment.thankYou')}
                 </p>
               )}
+
+              {review && <ReviewAfterPayment review={review} />}
 
               <InvoiceAmounts
                 currency={invoice.currency}

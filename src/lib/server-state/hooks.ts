@@ -30,6 +30,10 @@ import {
   updatePortalLanguage,
   type ClientInvoiceFilter,
   type ClientJobFilter,
+  getPortalNotifications,
+  getPortalPendingReviews,
+  markAllPortalNotificationsRead,
+  markPortalNotificationRead,
 } from '@/lib/api/portal-api';
 import type { PortalProfile } from '@/lib/api/portal-api';
 import { queryKeys } from '@/lib/server-state/query-keys';
@@ -174,7 +178,45 @@ export const useSubmitPortalJobReviewMutation = () => {
     }) => submitPortalJobReview(jobId, { rating, comment }),
     onSuccess: (data, { jobId }) => {
       queryClient.setQueryData(queryKeys.jobReview(jobId), data);
+      // The review answers its request: drop it from the banner and the bell.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pendingReviews });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications });
     },
+  });
+};
+
+// New review requests arrive from background jobs, so these poll gently.
+const NOTIFICATIONS_POLL_MS = 60_000;
+
+export const usePortalNotificationsQuery = () =>
+  useQuery({
+    queryKey: queryKeys.notifications,
+    queryFn: getPortalNotifications,
+    staleTime: STALE_TIME,
+    refetchInterval: NOTIFICATIONS_POLL_MS,
+  });
+
+export const usePortalPendingReviewsQuery = () =>
+  useQuery({
+    queryKey: queryKeys.pendingReviews,
+    queryFn: getPortalPendingReviews,
+    staleTime: STALE_TIME,
+    refetchInterval: NOTIFICATIONS_POLL_MS,
+  });
+
+export const useMarkPortalNotificationReadMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => markPortalNotificationRead(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
+  });
+};
+
+export const useMarkAllPortalNotificationsReadMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => markAllPortalNotificationsRead(),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
   });
 };
 
