@@ -543,6 +543,15 @@ export const EN_MESSAGES = {
     provider: 'Service provider:',
     lastSignIn: 'Last sign-in:',
   },
+  desktopNotifications: {
+    title: 'Desktop notifications',
+    description:
+      'Show a system notification when a business messages you while the portal is in a background tab. Saved on this device only.',
+    blocked:
+      'Your browser blocks notifications for this site. Allow them in the browser’s site settings, then try again.',
+    turnOn: 'Turn on',
+    turnOff: 'Turn off',
+  },
   misc: {
     notFound: 'Sorry, this page does not exist.',
     returnLogin: 'Return to login',

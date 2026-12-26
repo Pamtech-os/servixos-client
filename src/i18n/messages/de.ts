@@ -549,6 +549,15 @@ export const DE_MESSAGES: Messages = {
     provider: 'Dienstleister:',
     lastSignIn: 'Letzte Anmeldung:',
   },
+  desktopNotifications: {
+    title: 'Desktop-Benachrichtigungen',
+    description:
+      'Zeigt eine Systembenachrichtigung, wenn Ihnen ein Unternehmen schreibt, während das Portal in einem Hintergrund-Tab geöffnet ist. Nur auf diesem Gerät gespeichert.',
+    blocked:
+      'Ihr Browser blockiert Benachrichtigungen für diese Website. Erlauben Sie sie in den Website-Einstellungen des Browsers und versuchen Sie es erneut.',
+    turnOn: 'Einschalten',
+    turnOff: 'Ausschalten',
+  },
   misc: {
     notFound: 'Diese Seite gibt es leider nicht.',
     returnLogin: 'Zurück zur Anmeldung',

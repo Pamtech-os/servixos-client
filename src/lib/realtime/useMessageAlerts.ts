@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import type { PortalConversation } from '@/lib/api/portal-api';
 import { queryKeys } from '@/lib/server-state/query-keys';
+import { showBrowserNotification } from '@/lib/browser-notifications';
 import {
   connectClientMessagesSocket,
   type ClientMessagesConversationUpdatedPayload,
@@ -76,8 +77,18 @@ export const useMessageAlerts = (enabled: boolean) => {
       );
 
       const receivedNewMessage = payload.clientUnreadCount > previous.clientUnreadCount;
+      if (!receivedNewMessage) return;
+
+      // Only while the tab is in the background; nothing shows when it is in front.
+      showBrowserNotification({
+        title: tRef.current('misc.newMessageFrom', { name: previous.businessName }),
+        body: payload.lastMessageContent ? truncate(payload.lastMessageContent) : '',
+        tag: `new-message:${payload.id}`,
+        onClick: () => router.push(MESSAGES_HREF),
+      });
+
       const isOnMessagesPage = pathnameRef.current?.startsWith(MESSAGES_HREF) ?? false;
-      if (!receivedNewMessage || isOnMessagesPage) return;
+      if (isOnMessagesPage) return;
 
       // Keep the thread cache fresh so the message is there when the client opens it.
       queryClient.invalidateQueries({ queryKey: queryKeys.messages }).catch(() => undefined);

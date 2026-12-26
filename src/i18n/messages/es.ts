@@ -548,6 +548,15 @@ export const ES_MESSAGES: Messages = {
     provider: 'Proveedor de servicios:',
     lastSignIn: 'Último inicio de sesión:',
   },
+  desktopNotifications: {
+    title: 'Notificaciones de escritorio',
+    description:
+      'Muestra una notificación del sistema cuando una empresa te escribe mientras el portal está en una pestaña en segundo plano. Se guarda solo en este dispositivo.',
+    blocked:
+      'Tu navegador bloquea las notificaciones de este sitio. Permítelas en la configuración del sitio del navegador e inténtalo de nuevo.',
+    turnOn: 'Activar',
+    turnOff: 'Desactivar',
+  },
   misc: {
     notFound: 'Lo sentimos, esta página no existe.',
     returnLogin: 'Volver al inicio de sesión',
