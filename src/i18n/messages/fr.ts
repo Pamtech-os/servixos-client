@@ -550,6 +550,15 @@ export const FR_MESSAGES: Messages = {
     provider: 'Prestataire :',
     lastSignIn: 'Dernière connexion :',
   },
+  desktopNotifications: {
+    title: 'Notifications du bureau',
+    description:
+      "Afficher une notification système lorsqu'une entreprise vous écrit pendant que le portail est dans un onglet en arrière-plan. Enregistré sur cet appareil uniquement.",
+    blocked:
+      'Votre navigateur bloque les notifications pour ce site. Autorisez-les dans les paramètres du site du navigateur, puis réessayez.',
+    turnOn: 'Activer',
+    turnOff: 'Désactiver',
+  },
   misc: {
     notFound: "Désolé, cette page n'existe pas.",
     returnLogin: 'Retour à la connexion',

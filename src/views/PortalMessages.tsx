@@ -68,7 +68,7 @@ const appendMessage = (messages: PortalMessage[], next: PortalMessage): PortalMe
 const PortalMessages = () => {
   const { t, language } = useI18n();
   const queryClient = useQueryClient();
-  const { auth } = useAuth();
+  const { auth, switchBusiness } = useAuth();
   const { data: conversations, isPending: isConversationsPending } = usePortalConversationsQuery();
   const { data: messages, isPending: isMessagesPending } = usePortalMessagesQuery();
 
@@ -93,6 +93,33 @@ const PortalMessages = () => {
   const hasTypingStartedRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+
+  // A new-message email links to /messages?business=<id>: open that conversation, switching
+  // to the business first when the client is signed in to another of theirs.
+  const handledBusinessLink = useRef(false);
+  useEffect(() => {
+    if (handledBusinessLink.current || !auth.businessId) return;
+    handledBusinessLink.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const linkBusinessId = params.get('business');
+    if (!linkBusinessId) return;
+    if (
+      linkBusinessId !== auth.businessId &&
+      auth.businesses.some((business) => business.id === linkBusinessId)
+    ) {
+      void switchBusiness(
+        linkBusinessId,
+        `/messages?business=${encodeURIComponent(linkBusinessId)}`
+      ).catch(() => toast.error(t('header.switchFailed')));
+      return;
+    }
+    params.delete('business');
+    const qs = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+    // Opened after this render, once the link has been read from the address bar.
+    const timer = setTimeout(() => setActiveProvider(linkBusinessId), 0);
+    return () => clearTimeout(timer);
+  }, [auth.businessId, auth.businesses, switchBusiness, t]);
 
   const activeProviderExists = activeProvider
     ? conversationRows.some((conversation) => conversation.providerId === activeProvider)

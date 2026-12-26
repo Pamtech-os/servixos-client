@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import ChangeEmailDialog from '@/components/ChangeEmailDialog';
 import ChangePasswordForm from '@/components/ChangePasswordForm';
 import LanguageCard from '@/components/LanguageCard';
+import DesktopNotificationsCard from '@/components/DesktopNotificationsCard';
 import ModernSpinner from '@/components/ModernSpinner';
 import PhoneInput from '@/components/PhoneInput';
 import { Badge } from '@/components/ui/badge';
@@ -386,6 +387,10 @@ const PortalProfileView = () => {
 
         <motion.div {...fadeIn(0.3)}>
           <LanguageCard />
+        </motion.div>
+
+        <motion.div {...fadeIn(0.4)}>
+          <DesktopNotificationsCard />
         </motion.div>
       </div>
     </div>

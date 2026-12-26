@@ -541,6 +541,15 @@ export const PT_MESSAGES: Messages = {
     provider: 'Prestador de serviço:',
     lastSignIn: 'Último acesso:',
   },
+  desktopNotifications: {
+    title: 'Notificações no ambiente de trabalho',
+    description:
+      'Mostrar uma notificação do sistema quando uma empresa lhe envia uma mensagem enquanto o portal está num separador em segundo plano. Guardado apenas neste dispositivo.',
+    blocked:
+      'O seu navegador bloqueia as notificações deste site. Permita-as nas definições do site no navegador e tente novamente.',
+    turnOn: 'Ativar',
+    turnOff: 'Desativar',
+  },
   misc: {
     notFound: 'Desculpe, esta página não existe.',
     returnLogin: 'Voltar ao login',
