@@ -44,7 +44,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   useEffect(() => {
     if (!isHydrated) return;
     if (!auth.isLoggedIn) {
-      router.replace(`/login?next=${encodeURIComponent(pathname || '/dashboard')}`);
+      // Keep the query too, so links such as /jobs?review=… reopen after signing in.
+      const target = `${pathname || '/dashboard'}${window.location.search}`;
+      router.replace(`/login?next=${encodeURIComponent(target)}`);
     }
   }, [auth.isLoggedIn, isHydrated, pathname, router]);
 

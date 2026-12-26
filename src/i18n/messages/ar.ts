@@ -437,6 +437,22 @@ export const AR_MESSAGES: Messages = {
     signSave: 'وقّع واحفظ',
     signaturePad: 'لوحة التوقيع',
   },
+  notifications: {
+    title: 'الإشعارات',
+    markAllRead: 'تعليم الكل كمقروء',
+    empty: 'لا جديد لديك.',
+    reviewRequest: 'اكتمل {job} وتم دفعه. اترك تقييمًا',
+    reviewThanks: 'شكرًا لتقييمك {job}',
+  },
+  reviewPrompt: {
+    title: 'كيف كانت التجربة؟',
+    body: 'اكتمل {job} وتم دفعه بالكامل. أخبر الشركة برأيك في عملها.',
+    yourJob: 'خدمتك',
+    cta: 'اترك تقييمًا',
+    paidTitle: 'شكرًا! تم دفع خدمتك بالكامل',
+    paidBody: 'هل لديك دقيقة؟ تقييم سريع يساعد الشركة والعملاء الآخرين.',
+    switchFailed: 'تعذّر فتح هذه الشركة. اخترها من قائمة الشركات وحاول مجددًا.',
+  },
   jobs: {
     rateOne: 'تقييم بنجمة واحدة',
     rateOther: 'تقييم بـ {count} نجوم',

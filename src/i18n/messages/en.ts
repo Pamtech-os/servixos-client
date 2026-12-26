@@ -448,6 +448,22 @@ export const EN_MESSAGES = {
     signSave: 'Sign & Save',
     signaturePad: 'Signature pad',
   },
+  notifications: {
+    title: 'Notifications',
+    markAllRead: 'Mark all as read',
+    empty: "You're all caught up.",
+    reviewRequest: '{job} is done and paid. Leave a review',
+    reviewThanks: 'Thanks for reviewing {job}',
+  },
+  reviewPrompt: {
+    title: 'How did it go?',
+    body: '{job} is complete and paid in full. Tell the business how they did.',
+    yourJob: 'Your job',
+    cta: 'Leave a review',
+    paidTitle: 'Thanks! Your job is paid in full',
+    paidBody: 'Got a minute? A quick review helps the business and other customers.',
+    switchFailed: "We couldn't open that business. Pick it from the business menu and try again.",
+  },
   jobs: {
     rateOne: 'Rate 1 star',
     rateOther: 'Rate {count} stars',

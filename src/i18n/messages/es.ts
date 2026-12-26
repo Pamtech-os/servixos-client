@@ -452,6 +452,22 @@ export const ES_MESSAGES: Messages = {
     signSave: 'Firmar y guardar',
     signaturePad: 'Área de firma',
   },
+  notifications: {
+    title: 'Notificaciones',
+    markAllRead: 'Marcar todo como leído',
+    empty: 'Estás al día.',
+    reviewRequest: '{job} está terminado y pagado. Deja una reseña',
+    reviewThanks: 'Gracias por reseñar {job}',
+  },
+  reviewPrompt: {
+    title: '¿Qué tal fue?',
+    body: '{job} está terminado y pagado por completo. Cuéntale a la empresa qué tal lo hizo.',
+    yourJob: 'Tu trabajo',
+    cta: 'Dejar una reseña',
+    paidTitle: '¡Gracias! Tu trabajo está pagado por completo',
+    paidBody: '¿Tienes un minuto? Una reseña rápida ayuda a la empresa y a otros clientes.',
+    switchFailed: 'No pudimos abrir esa empresa. Elígela en el menú de empresas e inténtalo de nuevo.',
+  },
   jobs: {
     rateOne: 'Valorar con 1 estrella',
     rateOther: 'Valorar con {count} estrellas',

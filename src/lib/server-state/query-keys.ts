@@ -10,6 +10,8 @@ export const queryKeys = {
   jobs: ['portal', 'jobs'] as const,
   twoFactor: ['portal', 'two-factor'] as const,
   profile: ['portal', 'profile'] as const,
+  notifications: ['portal', 'notifications'] as const,
+  pendingReviews: ['portal', 'pending-reviews'] as const,
   invoiceDetail: (invoiceId: string) => ['portal', 'invoices', 'detail', invoiceId] as const,
   jobDetail: (jobId: string) => ['portal', 'jobs', jobId] as const,
   jobReview: (jobId: string) => ['portal', 'jobs', jobId, 'review'] as const,

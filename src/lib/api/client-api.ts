@@ -730,8 +730,8 @@ export const publicPayApi = {
   },
 
   /** Records the payment from the Checkout session Stripe returned with. Safe to repeat. */
-  confirm: async (token: string, sessionId: string): Promise<{ paid: boolean }> => {
-    const envelope = await requestEnvelope<{ paid: boolean }>({
+  confirm: async (token: string, sessionId: string): Promise<CheckoutConfirmation> => {
+    const envelope = await requestEnvelope<CheckoutConfirmation>({
       method: 'POST',
       path: `/client/api/pay/${encodeURIComponent(token)}/confirm`,
       body: { sessionId },
@@ -873,6 +873,37 @@ export interface ClientJobDetail extends ClientJob {
   completedAt?: string;
 }
 
+/** Result of confirming a returned Checkout. */
+export interface CheckoutConfirmation {
+  paid: boolean;
+  /** Set when this payment settled a finished job that can now be reviewed. */
+  review?: { jobId: string; businessId: string } | null;
+}
+
+export type ClientNotificationType = 'review_request';
+
+export interface ClientNotification {
+  id: string;
+  type: ClientNotificationType;
+  jobId: string | null;
+  jobTitle: string | null;
+  read: boolean;
+  resolved: boolean;
+  createdAt: string | null;
+}
+
+export interface ClientNotificationList {
+  items: ClientNotification[];
+  unreadCount: number;
+}
+
+export interface PendingReview {
+  notificationId: string;
+  jobId: string;
+  jobTitle: string | null;
+  requestedAt: string | null;
+}
+
 export interface ClientReview {
   _id: string;
   businessId: string;
@@ -981,8 +1012,8 @@ export const clientPortalApi = {
   },
 
   /** Records the payment from the Checkout session Stripe returned with. Safe to repeat. */
-  confirmInvoicePayment: async (id: string, sessionId: string): Promise<{ paid: boolean }> => {
-    const envelope = await withAuth<{ paid: boolean }>(
+  confirmInvoicePayment: async (id: string, sessionId: string): Promise<CheckoutConfirmation> => {
+    const envelope = await withAuth<CheckoutConfirmation>(
       'POST',
       `/client/api/invoices/${encodeURIComponent(id)}/pay/confirm`,
       { sessionId }
@@ -1135,6 +1166,25 @@ export const clientPortalApi = {
 
   submitJobReview: async (jobId: string, input: ClientSubmitReviewInput): Promise<ClientReview> => {
     const envelope = await withAuth<ClientReview>('POST', `/client/api/jobs/${jobId}/review`, input);
+    return envelope.data;
+  },
+
+  listNotifications: async (): Promise<ClientNotificationList> => {
+    const envelope = await withAuth<ClientNotificationList>('GET', '/client/api/notifications');
+    return envelope.data;
+  },
+
+  markNotificationRead: async (id: string): Promise<void> => {
+    await withAuth<null>('PATCH', `/client/api/notifications/${encodeURIComponent(id)}/read`);
+  },
+
+  markAllNotificationsRead: async (): Promise<void> => {
+    await withAuth<null>('POST', '/client/api/notifications/read-all');
+  },
+
+  /** Completed, fully paid jobs still waiting for the client's review. */
+  listPendingReviews: async (): Promise<PendingReview[]> => {
+    const envelope = await withAuth<PendingReview[]>('GET', '/client/api/notifications/pending-reviews');
     return envelope.data;
   },
 };

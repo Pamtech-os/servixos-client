@@ -4,6 +4,7 @@ import { memo, useState } from 'react';
 import { Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import NotificationsBell from '@/components/NotificationsBell';
 import { useT } from '@/i18n/I18nProvider';
 import {
   Select,
@@ -85,6 +86,7 @@ const AppHeader = () => {
         <BusinessSwitcher />
       </div>
       <div className='flex min-w-0 items-center gap-2 sm:gap-3'>
+        <NotificationsBell />
         <div className='hidden text-end sm:block'>
           <p className='max-w-[14rem] truncate text-sm font-semibold'>
             {auth.userName || auth.userEmail || t('common.client')}
