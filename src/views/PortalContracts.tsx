@@ -32,7 +32,9 @@ import {
   type PortalContract,
 } from '@/lib/api/portal-api';
 import { toast } from 'sonner';
-import { ScrollText, Pen, Check, AlertTriangle } from 'lucide-react';
+import { ScrollText, Pen, Check, AlertTriangle, Upload } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { signatureFromFile, todayIsoDate } from '@/lib/signature-image';
 import { useProcessingWhile } from '@/lib/processing/store';
 
 const PortalContracts = () => {
@@ -49,6 +51,13 @@ const PortalContracts = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasSignature, setHasSignature] = useState(false);
+  // A signature is drawn on the pad or uploaded as a picture.
+  const [mode, setMode] = useState<'draw' | 'upload'>('draw');
+  const [uploaded, setUploaded] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [fullName, setFullName] = useState('');
+  const [signDate, setSignDate] = useState(todayIsoDate);
+  const [detailsError, setDetailsError] = useState(false);
 
   // The list leaves the contract body out, so load it when the contract is opened.
   const contractDetail = useQuery({
@@ -70,18 +79,39 @@ const PortalContracts = () => {
     }
   }, [selectedContract]);
 
-  const closeContractDialog = () => {
-    setSelectedContract(null);
+  const resetSignature = () => {
     setHasSignature(false);
     setSignatureError(false);
+    setDetailsError(false);
+    setMode('draw');
+    setUploaded(null);
+    setSignDate(todayIsoDate());
+  };
+
+  const closeContractDialog = () => {
+    setSelectedContract(null);
+    resetSignature();
+  };
+
+  const pickSignatureFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      toast.error(t('contracts.signatureWrongType'));
+      return;
+    }
+    try {
+      setUploaded(await signatureFromFile(file));
+      setSignatureError(false);
+    } catch {
+      toast.error(t('contracts.signatureUnreadable'));
+    }
   };
 
   const openContractDialog = (contractId: string) => {
     const contractToSign = contractRows.find((contract) => contract.id === contractId);
     if (!contractToSign) return;
     setSelectedContract(contractToSign);
-    setHasSignature(false);
-    setSignatureError(false);
+    resetSignature();
   };
 
   const startDraw = (
@@ -93,10 +123,13 @@ const PortalContracts = () => {
     if (!ctx) return;
     setIsDrawing(true);
     const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+    // The pad is drawn at 560×150 but shown at the screen's width, so scale to its pixels.
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const x = ('touches' in e ? e.touches[0].clientX : e.clientX) - rect.left;
+    const y = ('touches' in e ? e.touches[0].clientY : e.clientY) - rect.top;
     ctx.beginPath();
-    ctx.moveTo(x, y);
+    ctx.moveTo(x * sx, y * sy);
   };
 
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -106,9 +139,12 @@ const PortalContracts = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
-    ctx.lineTo(x, y);
+    // The pad is drawn at 560×150 but shown at the screen's width, so scale to its pixels.
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const x = ('touches' in e ? e.touches[0].clientX : e.clientX) - rect.left;
+    const y = ('touches' in e ? e.touches[0].clientY : e.clientY) - rect.top;
+    ctx.lineTo(x * sx, y * sy);
     ctx.stroke();
     setHasSignature(true);
     setSignatureError(false);
@@ -125,8 +161,13 @@ const PortalContracts = () => {
   };
 
   const handleSign = async () => {
-    if (!hasSignature) {
+    const signed = mode === 'upload' ? !!uploaded : hasSignature;
+    if (!signed) {
       setSignatureError(true);
+      return;
+    }
+    if (!fullName.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(signDate)) {
+      setDetailsError(true);
       return;
     }
 
@@ -134,13 +175,18 @@ const PortalContracts = () => {
       setIsSigning(true);
 
       try {
-        const signatureData = canvasRef.current?.toDataURL('image/png');
+        const signatureData =
+          mode === 'upload' ? uploaded : canvasRef.current?.toDataURL('image/png');
         if (!signatureData) {
           setSignatureError(true);
           return;
         }
 
-        await signPortalContract(selectedContract.id, signatureData);
+        await signPortalContract(selectedContract.id, {
+          signatureData,
+          fullName: fullName.trim(),
+          date: signDate,
+        });
 
         queryClient.setQueryData<PortalContract[]>(queryKeys.contracts, (prev = []) =>
           prev.map((contract) =>
@@ -313,21 +359,65 @@ const PortalContracts = () => {
               </div>
 
               <div className='space-y-2'>
-                <div className='flex items-center justify-between'>
+                <div className='flex flex-wrap items-center justify-between gap-2'>
                   <label className='text-sm font-medium'>{t('contracts.yourSignature')}</label>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={clearSignature}
-                    className='text-xs text-muted-foreground'
-                  >
-                    {t('contracts.clear')}
-                  </Button>
+                  <div className='flex gap-2'>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant={mode === 'draw' ? 'default' : 'outline'}
+                      className='gap-1.5'
+                      onClick={() => setMode('draw')}
+                    >
+                      <Pen size={14} /> {t('contracts.drawSignature')}
+                    </Button>
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant={mode === 'upload' ? 'default' : 'outline'}
+                      className='gap-1.5'
+                      onClick={() => setMode('upload')}
+                    >
+                      <Upload size={14} /> {t('contracts.uploadSignature')}
+                    </Button>
+                  </div>
                 </div>
+                <input
+                  ref={fileRef}
+                  type='file'
+                  accept='image/png,image/jpeg,image/webp'
+                  className='hidden'
+                  onChange={(e) => {
+                    void pickSignatureFile(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+                {mode === 'upload' && (
+                  <button
+                    type='button'
+                    onClick={() => fileRef.current?.click()}
+                    className={`flex h-[150px] w-full items-center justify-center rounded-lg border-2 border-dashed bg-white p-2 ${
+                      signatureError ? 'border-destructive' : 'border-border'
+                    }`}
+                  >
+                    {uploaded ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={uploaded}
+                        alt={t('contracts.signaturePreview')}
+                        className='max-h-full max-w-full'
+                      />
+                    ) : (
+                      <span className='flex flex-col items-center gap-1 text-sm text-gray-500'>
+                        <Upload size={18} /> {t('contracts.chooseSignatureImage')}
+                      </span>
+                    )}
+                  </button>
+                )}
                 <div
                   className={`rounded-lg border-2 border-dashed p-1 ${
                     signatureError ? 'border-destructive' : 'border-border'
-                  } bg-background`}
+                  } bg-white ${mode === 'draw' ? '' : 'hidden'}`}
                 >
                   <canvas
                     ref={canvasRef}
@@ -344,6 +434,18 @@ const PortalContracts = () => {
                     onTouchEnd={stopDraw}
                   />
                 </div>
+                {mode === 'draw' && (
+                  <div className='flex justify-end'>
+                    <Button
+                      variant='ghost'
+                      size='sm'
+                      onClick={clearSignature}
+                      className='text-xs text-muted-foreground'
+                    >
+                      {t('contracts.clear')}
+                    </Button>
+                  </div>
+                )}
                 <AnimatePresence>
                   {signatureError && (
                     <motion.p
@@ -357,6 +459,44 @@ const PortalContracts = () => {
                   )}
                 </AnimatePresence>
               </div>
+
+              <div className='grid gap-3 sm:grid-cols-2'>
+                <div className='space-y-1.5'>
+                  <label htmlFor='sign-full-name' className='text-sm font-medium'>
+                    {t('contracts.fullName')}
+                  </label>
+                  <Input
+                    id='sign-full-name'
+                    value={fullName}
+                    maxLength={120}
+                    autoComplete='name'
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setDetailsError(false);
+                    }}
+                    aria-invalid={detailsError && !fullName.trim()}
+                  />
+                </div>
+                <div className='space-y-1.5'>
+                  <label htmlFor='sign-date' className='text-sm font-medium'>
+                    {t('contracts.signDate')}
+                  </label>
+                  <Input
+                    id='sign-date'
+                    type='date'
+                    value={signDate}
+                    onChange={(e) => {
+                      setSignDate(e.target.value);
+                      setDetailsError(false);
+                    }}
+                  />
+                </div>
+              </div>
+              {detailsError && (
+                <p className='flex items-center gap-1.5 text-xs text-destructive'>
+                  <AlertTriangle size={12} /> {t('contracts.detailsRequired')}
+                </p>
+              )}
 
               <motion.div whileTap={{ scale: 0.97 }}>
                 <Button
