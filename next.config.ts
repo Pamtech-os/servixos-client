@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { securityHeaders } from './security-headers';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -9,6 +10,11 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+  },
+  async headers() {
+    return [
+      { source: '/:path*', headers: securityHeaders(process.env.NEXT_PUBLIC_API_BASE_URL) },
+    ];
   },
 };
 
