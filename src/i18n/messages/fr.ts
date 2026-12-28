@@ -10,6 +10,15 @@ export const FR_MESSAGES: Messages = {
     updated: 'Langue mise à jour',
     failed: 'Impossible de changer la langue. Veuillez réessayer.',
   },
+  appAccess: {
+    unavailableTitle: 'Le portail est temporairement indisponible',
+    unavailableBody:
+      'Nous y travaillons. Votre compte est en sécurité, et vous pourrez reprendre dès son retour.',
+    retry: 'Réessayer',
+    moduleTitle: 'Cette fonctionnalité est désactivée pour le moment',
+    moduleBody: 'Elle est temporairement indisponible. Vos informations sont en sécurité et elle reviendra bientôt.',
+    back: 'Aller au tableau de bord',
+  },
   nav: {
     dashboard: 'Tableau de bord',
     invoices: 'Factures',

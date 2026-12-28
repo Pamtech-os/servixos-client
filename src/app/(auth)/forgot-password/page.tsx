@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ForgotPassword from '@/views/ForgotPassword';
+import AppAvailabilityGate from '@/components/app-access/AppAvailabilityGate';
 
 export const metadata: Metadata = {
   title: 'Forgot Password',
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function ForgotPasswordPage() {
-  return <ForgotPassword />;
+  return (
+    <AppAvailabilityGate>
+      <ForgotPassword />
+    </AppAvailabilityGate>
+  );
 }

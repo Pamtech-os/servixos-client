@@ -42,6 +42,29 @@ const normalizeApiBaseUrl = (value: string | undefined): string => {
 
 const API_BASE_URL = normalizeApiBaseUrl(rawApiBaseUrl);
 
+type ApiErrorCodeListener = (error: ApiError) => void;
+
+// Hash map of listeners by error code, so app-level code can react to a coded refusal
+// (e.g. a portal an admin shut down) without every call site handling it.
+const apiErrorListeners = new Map<string, Set<ApiErrorCodeListener>>();
+
+const emitApiErrorCode = (code: string, error: ApiError) => {
+  apiErrorListeners.get(code)?.forEach((listener) => listener(error));
+};
+
+/** Calls `listener` for every API error carrying `code`; returns the unsubscribe. */
+export const onApiErrorCode = (code: string, listener: ApiErrorCodeListener): (() => void) => {
+  let set = apiErrorListeners.get(code);
+  if (!set) {
+    set = new Set();
+    apiErrorListeners.set(code, set);
+  }
+  set.add(listener);
+  return () => {
+    set.delete(listener);
+  };
+};
+
 export class ApiError extends Error {
   statusCode: number;
   /** Every message the server sent; validation failures can carry several. */
@@ -65,6 +88,10 @@ export class ApiError extends Error {
     // Paired by index with `messages`; fall back if the server's counts differ
     this.englishMessages = englishMessages.length === messages.length ? englishMessages : messages;
   }
+
+  /** The API's machine-readable code, e.g. MODULE_DISABLED. Branch on this, never on text. */
+  code: string | null = null;
+  details: Record<string, unknown> | null = null;
 
   /** The whole message in English, for matching against known server texts. */
   get englishMessage(): string {
@@ -217,12 +244,18 @@ const fetchJson = async (url: string, init: RequestInit): Promise<unknown> => {
     const fallback = response.statusText || 'Request failed';
     const shown = messages.length ? messages : [fallback];
 
-    throw new ApiError(
+    const error = new ApiError(
       response.status,
       messages.join('. ') || fallback,
       shown,
       englishMessages.length ? englishMessages : shown
     );
+    if (isObject(payload)) {
+      error.code = asNonEmptyString(payload.code);
+      error.details = isObject(payload.details) ? payload.details : null;
+    }
+    if (error.code) emitApiErrorCode(error.code, error);
+    throw error;
   }
 
   return payload;
@@ -710,6 +743,34 @@ export interface BookingConfirmation {
  * The public pay page, opened from the invoice email. The token in the link is the only
  * credential; requests are still signed. Throttled to 20 requests a minute.
  */
+/** A feature area an admin can switch off for the client portal. */
+export type ClientModuleKey =
+  | 'jobs'
+  | 'reviews'
+  | 'invoices'
+  | 'contracts'
+  | 'messaging'
+  | 'files'
+  | 'activity';
+
+export interface AppAvailability {
+  available: boolean;
+  /** The admin's message while the portal is shut down, shown as written. */
+  notice: string | null;
+  disabledModules: ClientModuleKey[];
+}
+
+export const appAccessApi = {
+  /** Never refused itself, so a shut-down portal can still say why. */
+  get: async (): Promise<AppAvailability> => {
+    const envelope = await requestEnvelope<AppAvailability>({
+      method: 'GET',
+      path: '/app-access?portal=client',
+    });
+    return envelope.data;
+  },
+};
+
 export const publicPayApi = {
   get: async (token: string): Promise<PayableInvoice> => {
     const envelope = await requestEnvelope<PayableInvoice>({

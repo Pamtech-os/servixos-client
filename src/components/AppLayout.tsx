@@ -28,6 +28,23 @@ import {
 } from '@/lib/realtime/client-messages-socket';
 import { useMessageAlerts } from '@/lib/realtime/useMessageAlerts';
 import { queryKeys } from '@/lib/server-state/query-keys';
+import type { ClientModuleKey } from '@/lib/api/client-api';
+import { useAppAccess } from '@/hooks/useAppAccess';
+import AppUnavailable from '@/components/app-access/AppUnavailable';
+import ModuleUnavailable from '@/components/app-access/ModuleUnavailable';
+
+/** The module each page belongs to, so a page an admin switched off says so. */
+const ROUTE_MODULES: ReadonlyArray<readonly [string, ClientModuleKey]> = [
+  ['/jobs', 'jobs'],
+  ['/invoices', 'invoices'],
+  ['/contracts', 'contracts'],
+  ['/messages', 'messaging'],
+  ['/files', 'files'],
+];
+
+const moduleForRoute = (pathname: string): ClientModuleKey | null =>
+  ROUTE_MODULES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1] ??
+  null;
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -39,7 +56,13 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  useMessageAlerts(isHydrated && auth.isLoggedIn);
+  const appAccess = useAppAccess();
+  const { isModuleOn } = appAccess;
+  const messagingOn = isModuleOn('messaging');
+  const routeModule = moduleForRoute(pathname ?? '');
+  const isModuleOff = !!routeModule && !isModuleOn(routeModule);
+
+  useMessageAlerts(isHydrated && auth.isLoggedIn && messagingOn);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -50,35 +73,56 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     }
   }, [auth.isLoggedIn, isHydrated, pathname, router]);
 
+  // Waits for the module switches, so nothing an admin switched off is requested.
   useEffect(() => {
-    if (!isHydrated || !auth.isLoggedIn) return;
+    if (!isHydrated || !auth.isLoggedIn || !appAccess.isKnown || !appAccess.available) return;
 
     queryClient.prefetchQuery({ queryKey: queryKeys.dashboard, queryFn: getPortalDashboard });
-    queryClient.prefetchQuery({ queryKey: queryKeys.invoices, queryFn: () => getPortalInvoices() });
-    queryClient.prefetchQuery({ queryKey: queryKeys.files, queryFn: getPortalFiles });
-    queryClient.prefetchQuery({ queryKey: queryKeys.contracts, queryFn: getPortalContracts });
-    queryClient.prefetchQuery({ queryKey: queryKeys.jobs, queryFn: () => getPortalJobs() });
-    queryClient.prefetchQuery({
-      queryKey: queryKeys.conversations,
-      queryFn: getPortalConversations,
-    });
-    queryClient.prefetchQuery({ queryKey: queryKeys.messages, queryFn: getPortalMessages });
+    if (isModuleOn('invoices')) {
+      queryClient.prefetchQuery({ queryKey: queryKeys.invoices, queryFn: () => getPortalInvoices() });
+    }
+    if (isModuleOn('files')) {
+      queryClient.prefetchQuery({ queryKey: queryKeys.files, queryFn: getPortalFiles });
+    }
+    if (isModuleOn('contracts')) {
+      queryClient.prefetchQuery({ queryKey: queryKeys.contracts, queryFn: getPortalContracts });
+    }
+    if (isModuleOn('jobs')) {
+      queryClient.prefetchQuery({ queryKey: queryKeys.jobs, queryFn: () => getPortalJobs() });
+    }
+    if (isModuleOn('messaging')) {
+      queryClient.prefetchQuery({
+        queryKey: queryKeys.conversations,
+        queryFn: getPortalConversations,
+      });
+      queryClient.prefetchQuery({ queryKey: queryKeys.messages, queryFn: getPortalMessages });
+    }
     queryClient.prefetchQuery({ queryKey: queryKeys.providers, queryFn: getServiceProviders });
-    queryClient.prefetchQuery({ queryKey: queryKeys.activities, queryFn: getPortalActivities });
+    if (isModuleOn('activity')) {
+      queryClient.prefetchQuery({ queryKey: queryKeys.activities, queryFn: getPortalActivities });
+    }
     queryClient.prefetchQuery({ queryKey: queryKeys.twoFactor, queryFn: getPortalTwoFactorStatus });
     queryClient.prefetchQuery({ queryKey: queryKeys.profile, queryFn: getPortalProfile });
-  }, [auth.isLoggedIn, isHydrated, queryClient]);
+  }, [
+    auth.isLoggedIn,
+    isHydrated,
+    queryClient,
+    appAccess.isKnown,
+    appAccess.available,
+    isModuleOn,
+  ]);
 
   useEffect(() => {
     if (!isHydrated) return;
 
-    if (!auth.isLoggedIn) {
+    // Live chat closes with the messaging module or the whole portal.
+    if (!auth.isLoggedIn || !messagingOn || !appAccess.available) {
       disconnectClientMessagesSocket();
       return;
     }
 
     void connectClientMessagesSocket();
-  }, [auth.isLoggedIn, isHydrated]);
+  }, [auth.isLoggedIn, isHydrated, messagingOn, appAccess.available]);
 
   // The account's saved language wins over this device's last one
   const { setLanguage } = useI18n();
@@ -92,6 +136,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   useEffect(() => {
     if (accountLanguage) setLanguage(accountLanguage);
   }, [accountLanguage, setLanguage]);
+
+  // An admin shut the portal down: nothing else is reachable, and nobody is signed out.
+  if (!appAccess.available) {
+    return <AppUnavailable notice={appAccess.notice} />;
+  }
 
   if (!isHydrated) {
     return <div className='min-h-screen bg-background' />;
@@ -110,7 +159,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           <main>
             <div className='container mx-auto p-3 sm:p-4 lg:p-6 2xl:p-8'>
               <TwoFactorReminderBanner />
-              {children}
+              {isModuleOff ? <ModuleUnavailable /> : children}
             </div>
           </main>
         </div>

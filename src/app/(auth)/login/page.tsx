@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Login from '@/views/Login';
+import AppAvailabilityGate from '@/components/app-access/AppAvailabilityGate';
 
 export const metadata: Metadata = {
   title: 'Login',
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <Login />;
+  return (
+    <AppAvailabilityGate>
+      <Login />
+    </AppAvailabilityGate>
+  );
 }

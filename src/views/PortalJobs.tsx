@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import ModernSpinner from '@/components/ModernSpinner';
 import ReviewPromptBanner from '@/components/ReviewPromptBanner';
+import { useAppAccess } from '@/hooks/useAppAccess';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Table,
@@ -307,6 +308,7 @@ const PortalJobs = () => {
   const meta = data?.meta;
   const isInitialLoading = isPending && !data;
 
+  const canReview = useAppAccess().isModuleOn('reviews');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [detailJobId, setDetailJobId] = useState<string | null>(null);
   const selectedJob = jobRows.find((j) => j.id === selectedJobId) ?? null;
@@ -440,7 +442,7 @@ const PortalJobs = () => {
                         </Badge>
                       </TableCell>
                       <TableCell className='text-end'>
-                        {job.status === 'completed' && (
+                        {job.status === 'completed' && canReview && (
                           <Button
                             size='sm'
                             variant='outline'
@@ -489,7 +491,10 @@ const PortalJobs = () => {
         )}
       </motion.div>
 
-      <Dialog open={!!selectedJobId} onOpenChange={(open) => !open && setSelectedJobId(null)}>
+      <Dialog
+        open={!!selectedJobId && canReview}
+        onOpenChange={(open) => !open && setSelectedJobId(null)}
+      >
         <DialogContent className='max-w-md'>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>

@@ -10,6 +10,15 @@ export const ES_MESSAGES: Messages = {
     updated: 'Idioma actualizado',
     failed: 'No se pudo cambiar el idioma. Inténtalo de nuevo.',
   },
+  appAccess: {
+    unavailableTitle: 'El portal no está disponible temporalmente',
+    unavailableBody:
+      'Estamos trabajando en ello. Tu cuenta está a salvo, y podrás continuar en cuanto vuelva.',
+    retry: 'Reintentar',
+    moduleTitle: 'Esta función está desactivada por ahora',
+    moduleBody: 'No está disponible temporalmente. Tu información está a salvo y volverá pronto.',
+    back: 'Ir al panel',
+  },
   nav: {
     dashboard: 'Panel',
     invoices: 'Facturas',
