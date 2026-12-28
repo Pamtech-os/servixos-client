@@ -3,6 +3,9 @@
 import { io, type Socket } from 'socket.io-client';
 import { clientApiUtils, clientAuthApi, clientInMemoryAuth } from '@/lib/api/client-api';
 
+// The API's module switches are per channel; a socket that leaves it out gets the strictest answer.
+const SOCKET_CHANNEL = 'web';
+
 const DEFAULT_API_BASE_URL = 'https://api-dev.servixos.com/api';
 
 const normalizeApiBaseUrl = (value: string | undefined): string => {
@@ -144,14 +147,14 @@ export const connectClientMessagesSocket = async (): Promise<ClientMessagesSocke
     if (!token) return null;
 
     if (socket) {
-      socket.auth = { token };
+      socket.auth = { token, channel: SOCKET_CHANNEL };
       if (!socket.connected) socket.connect();
       return socket;
     }
 
     socket = io(`${SOCKET_BASE_URL}/client-messages`, {
       transports: ['websocket', 'polling'],
-      auth: { token },
+      auth: { token, channel: SOCKET_CHANNEL },
       autoConnect: true,
       reconnection: true,
     });

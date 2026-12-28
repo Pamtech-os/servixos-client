@@ -27,20 +27,30 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { SECURITY_HREF } from '@/lib/two-factor';
 import { usePortalUnreadMessagesCount } from '@/lib/server-state/hooks';
 import servixLogo from '@/assets/servix-logo.png';
+import type { ClientModuleKey } from '@/lib/api/client-api';
+import { useAppAccess } from '@/hooks/useAppAccess';
 
 const MESSAGES_HREF = '/messages';
 
 const formatUnread = (count: number) => (count > 99 ? '99+' : String(count));
 
-const navItems = [
-  { labelKey: 'nav.dashboard' as TranslationKey, href: '/dashboard', icon: LayoutDashboard },
-  { labelKey: 'nav.invoices' as TranslationKey, href: '/invoices', icon: FileText },
-  { labelKey: 'nav.files' as TranslationKey, href: '/files', icon: FolderOpen },
-  { labelKey: 'nav.contracts' as TranslationKey, href: '/contracts', icon: ScrollText },
-  { labelKey: 'nav.jobs' as TranslationKey, href: '/jobs', icon: Briefcase },
-  { labelKey: 'nav.messages' as TranslationKey, href: MESSAGES_HREF, icon: MessageSquare },
-  { labelKey: 'nav.contacts' as TranslationKey, href: '/contacts', icon: Contact },
-] as const;
+type NavItem = {
+  labelKey: TranslationKey;
+  href: string;
+  icon: typeof LayoutDashboard;
+  /** Hidden while an admin has switched this module off. */
+  module?: ClientModuleKey;
+};
+
+const navItems: readonly NavItem[] = [
+  { labelKey: 'nav.dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { labelKey: 'nav.invoices', href: '/invoices', icon: FileText, module: 'invoices' },
+  { labelKey: 'nav.files', href: '/files', icon: FolderOpen, module: 'files' },
+  { labelKey: 'nav.contracts', href: '/contracts', icon: ScrollText, module: 'contracts' },
+  { labelKey: 'nav.jobs', href: '/jobs', icon: Briefcase, module: 'jobs' },
+  { labelKey: 'nav.messages', href: MESSAGES_HREF, icon: MessageSquare, module: 'messaging' },
+  { labelKey: 'nav.contacts', href: '/contacts', icon: Contact },
+];
 
 const accountItems = [
   { labelKey: 'nav.profile' as TranslationKey, href: '/profile', icon: UserRound },
@@ -83,6 +93,8 @@ const AppSidebar = () => {
   const { mobileSidebarOpen, setMobileSidebarOpen } = useUI();
   const unreadMessages = usePortalUnreadMessagesCount();
   const { t, dir } = useI18n();
+  const { isModuleOn } = useAppAccess();
+  const visibleNavItems = navItems.filter((item) => !item.module || isModuleOn(item.module));
 
   useEffect(() => {
     [...navItems, ...accountItems].forEach((item) => {
@@ -99,7 +111,7 @@ const AppSidebar = () => {
     <div className='flex h-full flex-col'>
       <SidebarLogo />
       <nav className='min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4'>
-        {navItems.map((item) => {
+        {visibleNavItems.map((item) => {
           const isActive =
             currentPathname === item.href || currentPathname.startsWith(item.href + '/');
           const unread = item.href === MESSAGES_HREF ? unreadMessages : 0;

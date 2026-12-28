@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import PayInvoice from '@/views/PayInvoice';
+import AppAvailabilityGate from '@/components/app-access/AppAvailabilityGate';
 
 export const metadata: Metadata = {
   title: 'Pay Invoice',
@@ -18,10 +19,12 @@ export default async function PayInvoicePage({
 }) {
   const [{ token }, { status, session_id }] = await Promise.all([params, searchParams]);
   return (
-    <PayInvoice
-      token={token}
-      justPaid={status === 'paid'}
-      sessionId={typeof session_id === 'string' ? session_id : undefined}
-    />
+    <AppAvailabilityGate module='invoices'>
+      <PayInvoice
+        token={token}
+        justPaid={status === 'paid'}
+        sessionId={typeof session_id === 'string' ? session_id : undefined}
+      />
+    </AppAvailabilityGate>
   );
 }

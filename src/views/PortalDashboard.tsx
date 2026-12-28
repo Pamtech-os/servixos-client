@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePortalDashboardQuery, usePortalInvoicesQuery } from '@/lib/server-state/hooks';
 import { formatContractAmount } from '@/lib/api/portal-api';
 import ReviewPromptBanner from '@/components/ReviewPromptBanner';
+import { useAppAccess } from '@/hooks/useAppAccess';
 
 const PortalDashboard = () => {
   const { t, language } = useI18n();
@@ -32,6 +33,7 @@ const PortalDashboard = () => {
   const totalPaid = dashboard?.totalPaid;
   const pendingContracts = dashboard?.pendingContracts;
   const activities = dashboard?.activities ?? [];
+  const showActivity = useAppAccess().isModuleOn('activity');
 
   const statCards = [
     {
@@ -105,61 +107,63 @@ const PortalDashboard = () => {
         ))}
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.4 }}
-      >
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('dashboard.recentActivity')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className='space-y-3'>
-              {isInitialLoading ? (
-                <div className='flex items-center justify-center gap-2 rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground'>
-                  <Loader2 className='h-4 w-4 animate-spin' />
-                  <p className='text-sm'>{t('dashboard.loadingActivity')}</p>
-                </div>
-              ) : activities.length === 0 ? (
-                <div className='rounded-lg border border-dashed border-border p-8 text-center'>
-                  <p className='text-sm text-muted-foreground'>
-                    {t('dashboard.noActivity')}
-                  </p>
-                </div>
-              ) : (
-                activities.slice(0, 10).map((activity, i) => {
-                  const Icon = activityIcons[activity.type] || FileText;
-                  return (
-                    <motion.div
-                      key={activity.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + i * 0.05, duration: 0.3 }}
-                      className='flex items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50 sm:items-center'
-                    >
-                      <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10'>
-                        <Icon className='h-4 w-4 text-primary' />
-                      </div>
-                      <div className='min-w-0 flex-1'>
-                        <p className='text-sm font-medium leading-snug sm:truncate'>
-                          {activity.description}
-                        </p>
-                        <span className='mt-1 block text-xs text-muted-foreground sm:hidden'>
+      {showActivity && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.4 }}
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('dashboard.recentActivity')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className='space-y-3'>
+                {isInitialLoading ? (
+                  <div className='flex items-center justify-center gap-2 rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground'>
+                    <Loader2 className='h-4 w-4 animate-spin' />
+                    <p className='text-sm'>{t('dashboard.loadingActivity')}</p>
+                  </div>
+                ) : activities.length === 0 ? (
+                  <div className='rounded-lg border border-dashed border-border p-8 text-center'>
+                    <p className='text-sm text-muted-foreground'>
+                      {t('dashboard.noActivity')}
+                    </p>
+                  </div>
+                ) : (
+                  activities.slice(0, 10).map((activity, i) => {
+                    const Icon = activityIcons[activity.type] || FileText;
+                    return (
+                      <motion.div
+                        key={activity.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.4 + i * 0.05, duration: 0.3 }}
+                        className='flex items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50 sm:items-center'
+                      >
+                        <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10'>
+                          <Icon className='h-4 w-4 text-primary' />
+                        </div>
+                        <div className='min-w-0 flex-1'>
+                          <p className='text-sm font-medium leading-snug sm:truncate'>
+                            {activity.description}
+                          </p>
+                          <span className='mt-1 block text-xs text-muted-foreground sm:hidden'>
+                            {activity.date}
+                          </span>
+                        </div>
+                        <span className='hidden shrink-0 text-xs text-muted-foreground sm:block'>
                           {activity.date}
                         </span>
-                      </div>
-                      <span className='hidden shrink-0 text-xs text-muted-foreground sm:block'>
-                        {activity.date}
-                      </span>
-                    </motion.div>
-                  );
-                })
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+                      </motion.div>
+                    );
+                  })
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/I18nProvider';
 import { usePortalPendingReviewsQuery } from '@/lib/server-state/hooks';
+import { useAppAccess } from '@/hooks/useAppAccess';
 
 interface ReviewPromptBannerProps {
   /** On the Jobs page the button opens the form in place instead of navigating. */
@@ -15,7 +16,8 @@ interface ReviewPromptBannerProps {
 const ReviewPromptBanner = ({ onReview }: ReviewPromptBannerProps) => {
   const t = useT();
   const { data: pending = [] } = usePortalPendingReviewsQuery();
-  if (pending.length === 0) return null;
+  const { isModuleOn } = useAppAccess();
+  if (pending.length === 0 || !isModuleOn('reviews')) return null;
 
   return (
     <div className='space-y-2'>

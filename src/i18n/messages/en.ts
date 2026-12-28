@@ -14,6 +14,15 @@ export const EN_MESSAGES = {
     updated: 'Language updated',
     failed: 'Couldn’t change the language. Please try again.',
   },
+  appAccess: {
+    unavailableTitle: 'The portal is temporarily unavailable',
+    unavailableBody:
+      "We're working on it. Your account is safe, and you can carry on as soon as it's back.",
+    retry: 'Try again',
+    moduleTitle: 'This feature is turned off for now',
+    moduleBody: 'It is temporarily unavailable. Your information is safe and it will be back soon.',
+    back: 'Go to the dashboard',
+  },
   nav: {
     dashboard: 'Dashboard',
     invoices: 'Invoices',
