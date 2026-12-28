@@ -26,6 +26,7 @@ import {
   type ClientTwoFactorDisableInput,
   type ClientTwoFactorSetup,
   type ClientTwoFactorStatus,
+  type ContractSignatureInput,
 } from '@/lib/api/client-api';
 
 export type {
@@ -71,11 +72,18 @@ export interface PortalContract {
   content: string;
 }
 
+export interface PortalMessageAttachment {
+  url: string;
+  fileName?: string;
+  mimeType?: string;
+}
+
 export interface PortalMessage {
   id: string;
   sender: 'client' | 'business';
   senderName: string;
   content: string;
+  attachments: PortalMessageAttachment[];
   timestamp: Date;
   providerId: string;
 }
@@ -282,6 +290,7 @@ const mapConversationMessages = (
     sender: message.sender,
     senderName: message.senderName,
     content: message.content ?? '',
+    attachments: message.attachments ?? [],
     timestamp: new Date(message.createdAt),
     providerId,
   }));
@@ -372,9 +381,9 @@ export const formatContractAmount = (amount: number, currency: string): string =
 
 export const signPortalContract = async (
   contractId: string,
-  signatureData: string
+  signature: ContractSignatureInput
 ): Promise<{ id: string; status: 'signed'; signedAt: string }> => {
-  return clientPortalApi.signContract(contractId, signatureData);
+  return clientPortalApi.signContract(contractId, signature);
 };
 
 export const getPortalConversations = async (): Promise<PortalConversation[]> => {

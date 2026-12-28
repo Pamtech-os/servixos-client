@@ -98,7 +98,7 @@ const AppSidebar = () => {
   const navContent = (
     <div className='flex h-full flex-col'>
       <SidebarLogo />
-      <nav className='flex-1 space-y-1 overflow-y-auto px-3 py-4'>
+      <nav className='min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4'>
         {navItems.map((item) => {
           const isActive =
             currentPathname === item.href || currentPathname.startsWith(item.href + '/');
@@ -131,7 +131,8 @@ const AppSidebar = () => {
           );
         })}
       </nav>
-      <div className='space-y-1 border-t border-border px-3 py-4'>
+      {/* Pinned under the scrolling nav, clear of the phone's home bar. */}
+      <div className='shrink-0 space-y-1 border-t border-border px-3 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]'>
         {accountItems.map((item) => (
           <Link
             key={item.href}
@@ -197,7 +198,7 @@ const AppSidebar = () => {
               animate={{ x: 0 }}
               exit={{ x: dir === 'rtl' ? 260 : -260 }}
               transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-              className='fixed start-0 top-0 z-50 h-screen w-60 border-e border-border bg-card lg:hidden'
+              className='fixed start-0 top-0 z-50 h-dvh w-60 border-e border-border bg-card lg:hidden'
             >
               {navContent}
             </motion.aside>

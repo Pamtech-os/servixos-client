@@ -85,7 +85,16 @@ type ServerToClientEvents = {
 type ClientToServerEvents = {
   join_conversation: (payload: { providerId: string }) => void;
   leave_conversation: (payload: { providerId: string }) => void;
-  send_message: (payload: { providerId: string; content: string }) => void;
+  send_message: (payload: {
+    providerId: string;
+    /** Optional when an uploaded attachment is sent. */
+    content?: string;
+    attachmentUrl?: string;
+    publicId?: string;
+    mimeType?: string;
+    fileName?: string;
+    fileSize?: number;
+  }) => void;
   mark_read: (payload: { providerId: string }) => void;
   typing_start: (payload: { providerId: string }) => void;
   typing_stop: (payload: { providerId: string }) => void;

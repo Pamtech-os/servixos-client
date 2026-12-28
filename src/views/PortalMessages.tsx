@@ -4,7 +4,15 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Paperclip, ArrowLeft, MessageSquare } from 'lucide-react';
+import {
+  Send,
+  Paperclip,
+  ArrowLeft,
+  MessageSquare,
+  FileText,
+  Download,
+  ExternalLink,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +26,9 @@ import {
   markConversationRead,
   type PortalConversation,
   type PortalMessage,
+  type PortalMessageAttachment,
 } from '@/lib/api/portal-api';
+import { ApiError, clientPortalApi } from '@/lib/api/client-api';
 import {
   connectClientMessagesSocket,
   getClientMessagesSocket,
@@ -59,6 +69,86 @@ const getInitials = (name: string) =>
     .slice(0, 2)
     .toUpperCase();
 
+// The file types the API accepts for message attachments.
+const ATTACHMENT_ACCEPT = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'video/mp4',
+  'video/quicktime',
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/plain',
+].join(',');
+
+// Saves the file under its own name; falls back to opening it when the host blocks the fetch.
+const downloadAttachment = async (attachment: PortalMessageAttachment) => {
+  try {
+    const response = await fetch(attachment.url);
+    if (!response.ok) throw new Error(String(response.status));
+    const href = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = attachment.fileName || 'attachment';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(href);
+  } catch {
+    window.open(attachment.url, '_blank', 'noopener,noreferrer');
+  }
+};
+
+/** A file in a chat bubble: its name, with Open and Download. */
+function AttachmentCard({
+  attachment,
+  mine,
+}: {
+  attachment: PortalMessageAttachment;
+  mine: boolean;
+}) {
+  const { t } = useI18n();
+  const isImage = attachment.mimeType?.startsWith('image/') ?? false;
+  const name = attachment.fileName || t('messages.attachment');
+  return (
+    <div
+      className={`inline-flex max-w-full flex-col gap-2 rounded-2xl border border-border bg-card p-2.5 text-start text-sm text-foreground ${
+        mine ? 'rounded-ee-md' : 'rounded-es-md'
+      }`}
+    >
+      {isImage && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={attachment.url} alt={name} className='max-h-48 w-auto rounded-lg object-contain' />
+      )}
+      <div className='flex min-w-0 items-center gap-2'>
+        <FileText size={16} className='shrink-0 text-muted-foreground' />
+        <span className='min-w-0 truncate font-medium' title={name}>
+          {name}
+        </span>
+      </div>
+      <div className='flex gap-2'>
+        <Button asChild size='sm' variant='outline' className='h-7 gap-1 px-2 text-xs'>
+          <a href={attachment.url} target='_blank' rel='noopener noreferrer'>
+            <ExternalLink size={12} /> {t('messages.openFile')}
+          </a>
+        </Button>
+        <Button
+          size='sm'
+          variant='outline'
+          className='h-7 gap-1 px-2 text-xs'
+          onClick={() => void downloadAttachment(attachment)}
+        >
+          <Download size={12} /> {t('messages.downloadFile')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 const appendMessage = (messages: PortalMessage[], next: PortalMessage): PortalMessage[] => {
   if (messages.some((message) => message.id === next.id)) return messages;
 
@@ -78,6 +168,8 @@ const PortalMessages = () => {
   const isLoadingMessages = isMessagesPending && !messages;
 
   const [input, setInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [activeProvider, setActiveProvider] = useState<string | null>(null);
   const [isTablet, setIsTablet] = useState(false);
   const [isSocketReady, setIsSocketReady] = useState(false);
@@ -240,6 +332,7 @@ const PortalMessages = () => {
         sender: payload.sender,
         senderName: payload.senderName,
         content: payload.content ?? '',
+        attachments: payload.attachments ?? [],
         timestamp,
         providerId,
       };
@@ -493,6 +586,36 @@ const PortalMessages = () => {
     setInput('');
   };
 
+  // Uploads the chosen file, then sends it (with any typed text) as one message.
+  const handleFileChosen = async (file: File | undefined) => {
+    if (!file || !resolvedActiveProvider) return;
+    const socket = getClientMessagesSocket();
+    if (!socket?.connected) {
+      toast.error(t('messages.reconnecting'));
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploaded = await clientPortalApi.uploadMessageAttachment(resolvedActiveProvider, file);
+      const content = input.trim();
+      socket.emit('send_message', {
+        providerId: resolvedActiveProvider,
+        ...(content && { content }),
+        ...uploaded,
+      });
+      stopTyping(resolvedActiveProvider);
+      setInput('');
+    } catch (error) {
+      toast.error(
+        error instanceof ApiError && error.message ? error.message : t('messages.attachFailed')
+      );
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const handleInputChange = (value: string) => {
     setInput(value);
 
@@ -734,15 +857,24 @@ const PortalMessages = () => {
                               {formatTimestamp(message.timestamp, language, t('messages.justNow'))}
                             </span>
                           </div>
-                          <div
-                            className={`inline-block rounded-2xl px-4 py-2.5 text-sm ${
-                              isClient
-                                ? 'rounded-ee-md bg-primary text-primary-foreground'
-                                : 'rounded-es-md bg-muted text-foreground'
-                            }`}
-                          >
-                            {message.content}
-                          </div>
+                          {message.content && (
+                            <div
+                              className={`inline-block rounded-2xl px-4 py-2.5 text-sm [overflow-wrap:anywhere] ${
+                                isClient
+                                  ? 'rounded-ee-md bg-primary text-primary-foreground'
+                                  : 'rounded-es-md bg-muted text-foreground'
+                              }`}
+                            >
+                              {message.content}
+                            </div>
+                          )}
+                          {(message.attachments ?? []).map((attachment) => (
+                            <AttachmentCard
+                              key={attachment.url}
+                              attachment={attachment}
+                              mine={isClient}
+                            />
+                          ))}
                         </div>
                       </motion.div>
                     );
@@ -783,13 +915,23 @@ const PortalMessages = () => {
               </div>
 
               <div className='flex items-center gap-2 border-t border-border p-2.5 sm:p-3'>
+                <input
+                  ref={fileInputRef}
+                  type='file'
+                  className='hidden'
+                  accept={ATTACHMENT_ACCEPT}
+                  onChange={(e) => void handleFileChosen(e.target.files?.[0])}
+                />
                 <Button
                   variant='ghost'
                   size='icon'
                   className='shrink-0 text-muted-foreground'
                   aria-label={t('messages.attach')}
+                  title={t('messages.attach')}
+                  disabled={uploading || !resolvedActiveProvider}
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  <Paperclip size={18} />
+                  {uploading ? <ModernSpinner size='sm' /> : <Paperclip size={18} />}
                 </Button>
                 <Input
                   value={input}

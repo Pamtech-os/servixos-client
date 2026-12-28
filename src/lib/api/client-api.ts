@@ -287,7 +287,10 @@ const requestEnvelope = async <T>({
 }: RequestEnvelopeOptions): Promise<ApiEnvelope<T>> => {
   const urlPath = pathWithQuery(path);
   const url = `${API_BASE_URL}${urlPath}`;
-  const bodyString = body === undefined ? undefined : JSON.stringify(body);
+  // A file upload goes as multipart; the API checks the signature before it reads the parts,
+  // so it is signed with an empty body.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  const bodyString = body === undefined || isForm ? undefined : JSON.stringify(body);
 
   const send = async (forceRefreshClientToken = false): Promise<ApiEnvelope<T>> => {
     const requestHeaders: Record<string, string> = {
@@ -308,7 +311,7 @@ const requestEnvelope = async <T>({
         method,
         pathWithQuery(url),
         timestamp,
-        buildCanonicalBody(body)
+        isForm ? '' : buildCanonicalBody(body)
       );
 
       requestHeaders['x-client-token'] = token;
@@ -319,7 +322,7 @@ const requestEnvelope = async <T>({
     const payload = await fetchJson(url, {
       method,
       headers: requestHeaders,
-      body: bodyString,
+      body: isForm ? (body as FormData) : bodyString,
     });
 
     if (!isApiEnvelope<T>(payload)) {
@@ -982,6 +985,21 @@ export interface ClientConversationMessage {
   createdAt: string;
 }
 
+/** The client's signature: a PNG or JPEG data URL, their full name and the date (YYYY-MM-DD). */
+export interface ContractSignatureInput {
+  signatureData: string;
+  fullName: string;
+  date: string;
+}
+
+export interface ClientUploadedAttachment {
+  attachmentUrl: string;
+  publicId: string;
+  mimeType: string;
+  fileName: string;
+  fileSize: number;
+}
+
 export interface ClientChangePasswordInput {
   currentPassword: string;
   newPassword: string;
@@ -1066,12 +1084,12 @@ export const clientPortalApi = {
 
   signContract: async (
     contractId: string,
-    signatureData: string
+    signature: ContractSignatureInput
   ): Promise<{ id: string; status: 'signed'; signedAt: string }> => {
     const envelope = await withAuth<{ id: string; status: 'signed'; signedAt: string }>(
       'PATCH',
       `/client/api/contracts/${contractId}/sign`,
-      { signatureData }
+      signature
     );
 
     return envelope.data;
@@ -1112,6 +1130,21 @@ export const clientPortalApi = {
       `/client/api/messages/conversations/${providerId}`
     );
 
+    return envelope.data;
+  },
+
+  /** Uploads a file for the conversation; send the result with the next chat message. */
+  uploadMessageAttachment: async (
+    providerId: string,
+    file: File
+  ): Promise<ClientUploadedAttachment> => {
+    const form = new FormData();
+    form.append('file', file);
+    const envelope = await withAuth<ClientUploadedAttachment>(
+      'POST',
+      `/client/api/messages/conversations/${providerId}/attachments`,
+      form
+    );
     return envelope.data;
   },
 
