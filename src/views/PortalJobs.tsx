@@ -171,7 +171,9 @@ const ReviewDialogContent = ({
             <div className='space-y-3 rounded-lg border border-border bg-muted/30 p-4'>
               <StarDisplay rating={review.rating} />
               {review.comment && (
-                <p className='text-sm leading-relaxed text-foreground'>{review.comment}</p>
+                <p className='max-h-60 overflow-y-auto whitespace-pre-line text-sm leading-relaxed text-foreground [overflow-wrap:anywhere]'>
+                  {review.comment}
+                </p>
               )}
             </div>
           )}
@@ -253,7 +255,7 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
       </Badge>
 
       {job.description && (
-        <p className='text-sm leading-relaxed text-foreground'>{job.description}</p>
+        <p className='whitespace-pre-line [overflow-wrap:anywhere] text-sm leading-relaxed text-foreground'>{job.description}</p>
       )}
 
       <div className='space-y-2 text-sm'>
@@ -262,10 +264,10 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
           <span>{job.scheduledDate}</span>
         </div>
         {job.location && (
-          <div className='flex justify-between'>
-            <span className='text-muted-foreground'>{t('jobs.location')}</span>
-            <span className='flex items-center gap-1'>
-              <MapPin size={12} /> {job.location}
+          <div className='flex justify-between gap-4'>
+            <span className='shrink-0 text-muted-foreground'>{t('jobs.location')}</span>
+            <span className='flex min-w-0 items-center gap-1 text-end [overflow-wrap:anywhere]'>
+              <MapPin size={12} className='shrink-0' /> {job.location}
             </span>
           </div>
         )}
@@ -292,7 +294,7 @@ const JobDetailDialogContent = ({ jobId }: { jobId: string }) => {
       {job.notes && (
         <div className='space-y-1 rounded-lg border border-border bg-muted/30 p-3'>
           <p className='text-xs font-medium text-muted-foreground'>{t('jobs.notes')}</p>
-          <p className='text-sm text-foreground'>{job.notes}</p>
+          <p className='whitespace-pre-line [overflow-wrap:anywhere] text-sm text-foreground'>{job.notes}</p>
         </div>
       )}
     </div>
@@ -498,8 +500,10 @@ const PortalJobs = () => {
         <DialogContent className='max-w-md'>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
-              <Star className='h-5 w-5 text-primary' />
-              {selectedJob?.title ?? t('jobs.leaveReview')}
+              <Star className='h-5 w-5 shrink-0 text-primary' />
+              <span className='min-w-0 [overflow-wrap:anywhere]'>
+                {selectedJob?.title ?? t('jobs.leaveReview')}
+              </span>
             </DialogTitle>
             <DialogDescription>
               {t('jobs.reviewBody')}
@@ -520,8 +524,10 @@ const PortalJobs = () => {
         <DialogContent className='max-w-md'>
           <DialogHeader>
             <DialogTitle className='flex items-center gap-2'>
-              <Briefcase className='h-5 w-5 text-primary' />
-              {jobRows.find((j) => j.id === detailJobId)?.title ?? t('jobs.details')}
+              <Briefcase className='h-5 w-5 shrink-0 text-primary' />
+              <span className='min-w-0 [overflow-wrap:anywhere]'>
+                {jobRows.find((j) => j.id === detailJobId)?.title ?? t('jobs.details')}
+              </span>
             </DialogTitle>
           </DialogHeader>
 
