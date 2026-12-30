@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import AppSidebar from '@/components/AppSidebar';
 import AppHeader from '@/components/AppHeader';
+import PortalLoadingScreen, { forgetSwitch } from '@/components/PortalLoadingScreen';
 import ForcePasswordChangeGate from '@/components/ForcePasswordChangeGate';
 import TwoFactorReminderBanner from '@/components/two-factor/TwoFactorReminderBanner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -63,6 +64,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const isModuleOff = !!routeModule && !isModuleOn(routeModule);
 
   useMessageAlerts(isHydrated && auth.isLoggedIn && messagingOn);
+
+  // The business switch that reloaded the portal is over once the session is back.
+  useEffect(() => {
+    if (isHydrated) forgetSwitch();
+  }, [isHydrated]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -143,7 +149,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   }
 
   if (!isHydrated) {
-    return <div className='min-h-screen bg-background' />;
+    return <PortalLoadingScreen />;
   }
 
   if (!auth.isLoggedIn) {

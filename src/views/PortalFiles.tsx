@@ -107,6 +107,20 @@ const PortalFiles = () => {
                           <div className='flex items-center gap-2'>
                             <Icon className='h-4 w-4 text-primary' />
                             <span className='font-medium'>{file.filename}</span>
+                            {file.version !== undefined && (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                  file.latest
+                                    ? 'bg-primary/10 text-primary'
+                                    : 'bg-muted text-muted-foreground'
+                                }`}
+                              >
+                                {t(file.latest ? 'files.latestVersion' : 'files.earlierVersion', {
+                                  status: t(`files.status.${file.paymentStatus ?? 'pending'}`),
+                                  version: file.version,
+                                })}
+                              </span>
+                            )}
                           </div>
                         </TableCell>
                         <TableCell className='text-xs font-medium uppercase text-muted-foreground'>

@@ -1,7 +1,7 @@
 import type { Messages } from './en';
 
 export const PT_MESSAGES: Messages = {
-  common: { tryAgain: 'Tentar novamente', client: 'Cliente' },
+  common: { loadingPortal: 'Carregando seu portal…', tryAgain: 'Tentar novamente', client: 'Cliente' },
   language: {
     title: 'Idioma',
     description:
@@ -43,6 +43,7 @@ export const PT_MESSAGES: Messages = {
     clientAccount: 'Conta de cliente',
     switchBusiness: 'Trocar de empresa',
     switchFailed: 'Não foi possível trocar de empresa. Tente novamente.',
+    switchingTo: 'Trocando para {name}…',
   },
   profile: {
     title: 'Perfil',
@@ -351,6 +352,9 @@ export const PT_MESSAGES: Messages = {
     noActivity: 'Nenhuma atividade recente ainda. Suas últimas atualizações aparecerão aqui.',
   },
   files: {
+    latestVersion: '{status} · mais recente',
+    earlierVersion: '{status} · versão {version}',
+    status: { pending: 'Não paga', partial: 'Parcialmente paga', paid: 'Paga' },
     title: 'Arquivos',
     subtitle: 'Acesse seus arquivos compartilhados',
     downloadFailed: 'Não foi possível baixar o arquivo',

@@ -1017,6 +1017,12 @@ export interface ClientFile {
   format: 'pdf' | 'doc' | 'docx' | 'xlsx' | 'png' | 'jpg';
   filesizeBytes: number;
   generatedDate: string;
+  /** Invoices only: the payment state the PDF shows. */
+  paymentStatus?: 'pending' | 'partial' | 'paid';
+  /** Invoices only: 1 for the first PDF; an invoice keeps every earlier copy. */
+  version?: number;
+  /** Invoices only: false for an earlier copy kept for the record. */
+  latest?: boolean;
 }
 
 export interface ClientConversation {
