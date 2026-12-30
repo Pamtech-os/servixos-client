@@ -5,6 +5,10 @@ import { Building2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import NotificationsBell from '@/components/NotificationsBell';
+import PortalLoadingScreen, {
+  forgetSwitch,
+  rememberSwitch,
+} from '@/components/PortalLoadingScreen';
 import { useT } from '@/i18n/I18nProvider';
 import {
   Select,
@@ -18,43 +22,51 @@ import {
 const BusinessSwitcher = () => {
   const { auth, switchBusiness } = useAuth();
   const t = useT();
-  const [switching, setSwitching] = useState(false);
+  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 
   if (auth.businesses.length < 2) return null;
 
   const handleChange = async (businessId: string) => {
-    setSwitching(true);
+    if (businessId === auth.businessId) return;
+    const name = auth.businesses.find((business) => business.id === businessId)?.name ?? '';
+    // Shown at once and kept by the reloaded page, so the switch never shows a blank screen.
+    setSwitchingTo(name);
+    rememberSwitch(name);
     try {
       await switchBusiness(businessId);
     } catch {
+      forgetSwitch();
       toast.error(t('header.switchFailed'));
-      setSwitching(false);
+      setSwitchingTo(null);
     }
   };
 
   return (
-    <Select
-      value={auth.businessId}
-      onValueChange={(value) => void handleChange(value)}
-      disabled={switching}
-    >
-      <SelectTrigger
-        className='h-9 w-auto max-w-[12rem] gap-2 sm:max-w-[16rem]'
-        aria-label={t('header.switchBusiness')}
+    <>
+      {switchingTo !== null && <PortalLoadingScreen businessName={switchingTo} overlay />}
+      <Select
+        value={auth.businessId}
+        onValueChange={(value) => void handleChange(value)}
+        disabled={switchingTo !== null}
       >
-        <Building2 className='h-4 w-4 shrink-0 text-muted-foreground' />
-        <span className='truncate'>
-          <SelectValue placeholder={t('header.switchBusiness')} />
-        </span>
-      </SelectTrigger>
-      <SelectContent>
-        {auth.businesses.map((business) => (
-          <SelectItem key={business.id} value={business.id}>
-            {business.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <SelectTrigger
+          className='h-9 w-auto max-w-[12rem] gap-2 sm:max-w-[16rem]'
+          aria-label={t('header.switchBusiness')}
+        >
+          <Building2 className='h-4 w-4 shrink-0 text-muted-foreground' />
+          <span className='truncate'>
+            <SelectValue placeholder={t('header.switchBusiness')} />
+          </span>
+        </SelectTrigger>
+        <SelectContent>
+          {auth.businesses.map((business) => (
+            <SelectItem key={business.id} value={business.id}>
+              {business.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 };
 

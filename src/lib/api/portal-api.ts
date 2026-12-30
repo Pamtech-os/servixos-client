@@ -59,6 +59,9 @@ export interface PortalFile {
   format: 'pdf' | 'doc' | 'docx' | 'xlsx' | 'png' | 'jpg';
   filesize: string;
   generatedDate: string;
+  paymentStatus?: 'pending' | 'partial' | 'paid';
+  version?: number;
+  latest?: boolean;
 }
 
 export interface PortalContract {
@@ -243,6 +246,9 @@ const mapFile = (file: ClientFile): PortalFile => ({
   format: file.format,
   filesize: formatBytes(file.filesizeBytes),
   generatedDate: toDateLabel(file.generatedDate),
+  paymentStatus: file.paymentStatus,
+  version: file.version,
+  latest: file.latest,
 });
 
 const mapConversationsToProviders = (conversations: ClientConversation[]): ServiceProvider[] => {

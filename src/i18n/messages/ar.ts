@@ -1,7 +1,7 @@
 import type { Messages } from './en';
 
 export const AR_MESSAGES: Messages = {
-  common: { tryAgain: 'إعادة المحاولة', client: 'عميل' },
+  common: { loadingPortal: 'جارٍ تحميل بوابتك…', tryAgain: 'إعادة المحاولة', client: 'عميل' },
   language: {
     title: 'اللغة',
     description:
@@ -43,6 +43,7 @@ export const AR_MESSAGES: Messages = {
     clientAccount: 'حساب عميل',
     switchBusiness: 'تبديل النشاط التجاري',
     switchFailed: 'تعذّر تبديل النشاط التجاري. يُرجى المحاولة مرة أخرى.',
+    switchingTo: 'جارٍ التبديل إلى {name}…',
   },
   profile: {
     title: 'الملف الشخصي',
@@ -342,6 +343,9 @@ export const AR_MESSAGES: Messages = {
     noActivity: 'لا يوجد نشاط حديث بعد. ستظهر آخر التحديثات هنا.',
   },
   files: {
+    latestVersion: '{status} · الأحدث',
+    earlierVersion: '{status} · الإصدار {version}',
+    status: { pending: 'غير مدفوعة', partial: 'مدفوعة جزئيًا', paid: 'مدفوعة' },
     title: 'الملفات',
     subtitle: 'الوصول إلى ملفاتك المشتركة',
     downloadFailed: 'تعذّر تنزيل الملف',

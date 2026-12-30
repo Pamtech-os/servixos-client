@@ -3,6 +3,7 @@ type Stringify<T> = { [K in keyof T]: T[K] extends string ? string : Stringify<T
 /** English is the source of truth: every other language must match its shape. */
 export const EN_MESSAGES = {
   common: {
+    loadingPortal: 'Loading your portal…',
     tryAgain: 'Try again',
     client: 'Client',
   },
@@ -47,6 +48,7 @@ export const EN_MESSAGES = {
     clientAccount: 'Client Account',
     switchBusiness: 'Switch business',
     switchFailed: 'We couldn’t switch business. Please try again.',
+    switchingTo: 'Switching to {name}…',
   },
   profile: {
     title: 'Profile',
@@ -353,6 +355,9 @@ export const EN_MESSAGES = {
     noActivity: 'No recent activity yet. Your latest updates will appear here.',
   },
   files: {
+    latestVersion: '{status} · latest',
+    earlierVersion: '{status} · version {version}',
+    status: { pending: 'Unpaid', partial: 'Partially paid', paid: 'Paid' },
     title: 'Files',
     subtitle: 'Access your shared files',
     downloadFailed: 'Unable to download file',
